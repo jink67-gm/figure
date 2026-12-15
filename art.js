@@ -6,9 +6,10 @@ const palettes = [
   'e2fcfd 88e5ff 55b9fa 437bd8 3e458f', 'feccf5 db80f2 af52d8 8032ac 522682',
   'daffff 7bedfc 37c6f1 2784d2 37499a','fff4e1 ffbcda f98cbc d459a0 944779'
 ].map(p=>p.split(' ').map(c=>'#'+c))
-function sprite(canvas,id,blink=false){
+function sprite(canvas,id,stage=0,blink=false){
   const c=canvas.getContext('2d')
-  canvas.width=canvas.height=100
+  canvas.width=canvas.height=100+stage*18
+  c.translate(9*stage,12*stage)
   const [shine,light,mid,dark,deep]=palettes[id], ink='#282039',w='#fffef3'
   function rect(color,x,y,a,b){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),a,b)}
   function line(color,x,y,X,Y,s=1){
@@ -46,6 +47,25 @@ function sprite(canvas,id,blink=false){
   }
   const pair=(fn)=>{fn();c.save();c.translate(100,0);c.scale(-1,1);fn();c.restore()}
   const pyramid=id>=4&&id<8,round=id>=8
+  const aura=['#84dc39','#1bead9','#ff6790','#a355ff','#ff493f','#ffad3e','#73dbff','#9e47de','#29d5fa','#ff9bc9'][id]
+  if(stage){
+    pair(()=>{
+      const tip=stage===2?-15:-5
+      if([0,2,9].includes(id)){
+        poly(aura,[28,63,tip+7,46,tip,20,12,25,29,44],ink,3)
+        line(shine,tip+6,28,24,55,2)
+        poly('#46ba62',[25,69,tip+6,65,tip,47,21,54],ink,3)
+      }else if([3,5,7,4].includes(id)){
+        poly(aura,[27,65,tip,60,tip+6,47,tip+3,17,13,31,30,57],ink,3)
+        poly(shine,[19,59,tip+5,56,tip+11,37],null)
+      }else{
+        poly(shine,[29,65,tip+6,61,tip+14,54,tip+1,51,tip+10,44,tip,38,tip,15,13,28,33,49],ink,3)
+        line(aura,tip+8,32,19,52,3);line(aura,tip+13,47,18,55,3)
+      }
+      if(stage===2)star(tip+7,3,7,'#ffda55')
+    })
+    if(stage===2)pair(()=>poly(dark,[42,70,12,76,-5,103,40,95],ink,3))
+  }
   // Tails, wings and little feet
   if(id===1||id===6)pair(()=>poly(light,[25,57,12,43,3,44,9,52,4,53,10,59,7,61,16,67,25,65],ink,3))
   if(id===7||id===3)pair(()=>poly(dark,[29,61,17,43,3,39,9,49,3,60,12,58,13,66,19,63,22,70],ink,3))
@@ -145,4 +165,20 @@ function sprite(canvas,id,blink=false){
   }
   if(id===0){bead(16,67,7,9,light);bead(70,72,8,9,light)}
   else pair(()=>bead(pyramid||id===9?21:17,70,7,8,light))
+  if(stage){
+    if(id===0||id===2||id===9){
+      for(let i=0;i<6;i++)bead(49+Math.round(10*Math.sin(i*Math.PI/3)),7+Math.round(10*Math.cos(i*Math.PI/3)),7,7,id===0?'#ff8562':shine)
+      bead(49,7,7,7,'#ffd346')
+    }else if(id===4||id===5||id===3||id===7){
+      pair(()=>poly(shine,[36,27,25,8,26,-5,41,12],ink,3))
+    }else{
+      pair(()=>poly(aura,[37,25,29,-3,46,13,50,-7,50,25],ink,3))
+    }
+    if(stage===2){
+      poly('#ffb524',[32,5,28,-15,40,-9,50,-22,60,-9,72,-15,68,5],ink,3)
+      line('#ffea65',33,0,66,0,4)
+      star(50,-6,9,aura)
+      star(cx,cy+20,7,'#ffdf48')
+    }
+  }
 }

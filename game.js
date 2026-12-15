@@ -14,190 +14,176 @@ function icon(type){return '<svg aria-hidden="true" viewBox="0 0 22 22" stroke="
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
 function read(key,fallback){try{return JSON.parse(localStorage.getItem('figure1.'+key))??fallback}catch{return fallback}}
 function save(key,value){try{localStorage.setItem('figure1.'+key,JSON.stringify(value));return true}catch{return false}}
-const caught=new Set(read('dex',[]).filter(id=>shapes[id]))
-let sound=read('sound',true),ctx,active,quiz,turn,hp,busy,misses,stored=true
-const popup=$('popup'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-function play(...tones){
-  if(!sound||!window.AudioContext)return
-  try{
-    ctx??=new AudioContext()
-    if(ctx.state==='suspended')ctx.resume()
-    tones.forEach((f,i)=>{
-      const t=ctx.currentTime+i*.1,o=ctx.createOscillator(),g=ctx.createGain()
-      o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t)
-      g.gain.exponentialRampToValueAtTime(.001,t+.26)
-      o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.27)
-    })
-  }catch{}
-}
-function speaker(){
-  $('audio').innerHTML='<i>'+icon(sound?'sound':'mute')+'</i>'
-  $('audio').setAttribute('aria-pressed',sound)
-  $('audio').title='효과음 '+(sound?'끄기':'켜기')
-}
-$('audio').onclick=()=>{sound=!sound;save('sound',sound);speaker();play(550,825)}
-speaker()
-function animate(el,frames,duration=400){
-  if(!reduce)el.animate(frames,{duration,easing:'ease-in-out'})
-}
-function enter(id){
-  if(popup.open)popup.close()
-  active=shapes[id];quiz=questions(active,caught.has(id));turn=0;hp=3
-  save('last',id)
-  $('game').style.setProperty('--land','url("'+terrain[active.area]+'")')
-  $('place').textContent=places[active.area]
-  $('name').innerHTML='<span>Lv. '+(id+1)+'</span>'+active.name
-  sprite($('monster'),id)
-  animate($('actor'),[{transform:'translateY(-18px)',opacity:0},{transform:'translateY(6px)',opacity:1},{transform:'translateY(0)'}])
-  showQuestion()
-}
-function hearts(){
-  $('lives').innerHTML=Array.from({length:3},(_,i)=>'<i style="'+(i>=hp?'filter:grayscale(1);opacity:.38':'')+'">'+icon('heart')+'</i>').join('')
-  $('lives').setAttribute('aria-label','남은 하트 '+hp+'개')
-}
-function showQuestion(){
-  busy=false;misses=new Set()
-  $('result').hidden=true
-  $('round').textContent=(turn+1)+'/3';hearts()
-  const q=quiz[turn]
-  $('question').innerHTML=q.text
-  $('choices').replaceChildren()
-  q.options.forEach((option,i)=>{
-    const btn=document.createElement('button')
-    btn.className='choice'+(option.length>5?' long':'')
-    const polygon={삼각형:'20,3 38,35 2,35',사각형:'4,4 36,4 36,36 4,36',오각형:'20,2 38,15 31,36 9,36 2,15',육각형:'20,2 36,11 36,29 20,38 4,29 4,11'}[option]
-    if(polygon)btn.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="'+polygon+'" fill="var(--pic)" stroke="var(--edge)" stroke-width="3" stroke-linejoin="round"/></svg>'
-    if(option.endsWith('개'))btn.innerHTML='<small>'+option+'</small>'
-    else btn.append(option)
-    btn.onclick=()=>answer(i)
-    $('choices').append(btn)
-  })
-}
-function answer(i){
-  if(busy||misses.has(i)||popup.open)return
-  const q=quiz[turn],right=q.options[i]===q.correct
-  busy=true
-  if(right){
-    play(523,659,784)
-    animate($('pet'),[{transform:'translateY(0)'},{transform:'translateY(-12%)'},{transform:'translateY(0)'}])
-  }else{
-    play(290,195);hp--;hearts();misses.add(i)
-    $('choices').children[i].disabled=true
-    $('choices').children[i].classList.add('missed')
-    animate($('pet'),[0,-10,10,-6,6,0].map(x=>({transform:'translateX('+x+'px)'})))
-  }
-  const box=$('result')
-  box.hidden=false
-  const label=right?(turn===2?'포획하기':'다음 문제'):(hp?'다시 풀기':'다시 도전')
-  box.innerHTML='<strong class="'+(right?'':'error')+'">'+(right?'정답이야!':hp?'아쉬워! 한 번 더 생각해 봐.':'하트를 다 썼어. 다시 도전해 봐!')+'</strong><p>'+q.why+'</p><button class="btn primary" id="next">'+label+' ▶</button>'
-  $('next').focus({preventScroll:true})
-  $('next').onclick=()=>{
-    if(!hp)return enter(active.id)
-    if(!right){box.hidden=true;busy=false;return}
-    if(turn===2)return capture()
-    turn++;showQuestion()
-  }
-}
-async function capture(){
-  const m=active,first=!caught.has(m.id)
-  caught.add(m.id);stored=save('dex',[...caught]);updateCount()
-  if(!reduce){
-    $('game').inert=true
-    $('result').innerHTML='<strong>'+m.name+' 포획 중…</strong>'
-    play(330,523,880)
-    const burst=document.createElement('div')
-    burst.className='burst'
-    burst.innerHTML='<i>'+icon('gem')+'</i>'+('<i>'+icon('spark')+'</i>').repeat(10)
-    $('actor').append(burst)
-    const shrink=$('pet').animate([{scale:1},{scale:1.08,filter:'brightness(2)'},{scale:0,filter:'brightness(4)'}],{duration:430,fill:'forwards'})
-    animate(burst.firstChild,[{transform:'translateY(140%) rotate(-70deg) scale(.3)'},{transform:'translateY(-15%) rotate(12deg) scale(1.1)'},{transform:'rotate(0)'}],520)
-    Array.from(burst.children).slice(1).forEach((s,i)=>{
-      s.animate([{opacity:0},{opacity:0,offset:.4},{opacity:1,offset:.6},{opacity:0,transform:'rotate('+i*36+'deg) translateY(-410%) scale(.4)'}],{duration:1000})
-    })
-    await new Promise(resolve=>setTimeout(resolve,940))
-    shrink.cancel();burst.remove();$('game').inert=false
-  }
-  play(392,523,659,784,1047)
-  const all=caught.size===10
-  const next=shapes.find(s=>s.id>m.id&&!caught.has(s.id))||shapes.find(s=>!caught.has(s.id))
-  modal(all?'도감 완성!':first?'포획 성공!':'복습 성공!',
-    '<canvas id="prize"></canvas><h2>'+m.name+' · <em>'+m.solid+'</em></h2><div class="stats">'+m.facts+'</div><p>'+
-    (all?'축하해! 도형몬 10마리를 모두 모았어.':first?'도감에 새 친구가 등록됐어!　'+caught.size+' / 10':'다시 만나서 반가워!')+'</p>'+
-    (stored?'':'<p>이 브라우저에서는 기록을 저장할 수 없어.</p>')+
-    '<button class="btn primary" id="continue">'+(all?'도감 보기':next.area===m.area?'다음 도형몬':places[next.area]+'으로')+' ▶</button>')
-  sprite($('prize'),m.id)
-  $('continue').onclick=()=>all?dex():enter(next.id)
-  // Closing the reward leaves a fresh encounter ready.
-  popup.onclose=()=>{popup.onclose=null;if(active===m&&busy)enter(next?.id??0)}
-}
-function updateCount(){$('count').textContent=caught.size+'/10'}
+const popup=$('popup'), reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 function modal(title,html){
+  stop()
   popup.innerHTML='<button id="close" aria-label="닫기">×</button><h2 id="title">'+title+'</h2>'+html
   $('close').onclick=()=>popup.close()
   if(!popup.open)popup.showModal()
   popup.scrollTop=0
 }
 popup.onclick=e=>{if(e.target===popup){const r=popup.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close()}}
-function map(){
-  play(495)
-  modal('탐험 지역 선택',places.map((p,i)=>{
-    const list=shapes.filter(m=>m.area===i)
-    return '<button class="area" data-area="'+i+'" style="background-image:url('+terrain[i]+')"><span><small>'+kinds[i]+'</small>'+p+'</span><span>'+list.filter(m=>caught.has(m.id)).length+' / '+list.length+'</span></button>'
-  }).join('')+'<p class="note">지역을 누르면 새로운 만남이 시작돼.</p>')
-  popup.querySelectorAll('.area').forEach((el,i)=>el.onclick=()=>{
-    const list=shapes.filter(m=>m.area===i)
-    enter((list.find(m=>!caught.has(m.id))||list[0]).id)
+const maps=['village.webp','woods.webp','ridge.webp','shore.webp','peak.webp']
+const areas=['별빛 마을', ...places,'수정 봉우리']
+const evolved=[
+ ['네모싹','네모가든'],['세모윙','세모스톰'],['꽃봉오리','꽃의여왕'],['보라뿔','보라드래곤'],
+ ['불꽃뿔','태양뿔'],['여우달','여우해'],['눈보라','설산왕'],['별무리','은하왕'],['버블핀','파도킹'],['딸기봉','딸기퀸']
+]
+const skills=['잎새 돌풍','회오리 날개','꽃비','보랏빛 파동','화염 폭풍','햇살 소나기','얼음 결정','별빛 샤워','해일','딸기 소나기']
+const bonuses=['다음 피해 1회 차단','추가 피해 15','HP 20 회복']
+const gyms=[
+ {name:'초록',face:3,color:'#78df73',badge:'새잎',symbol:'♣',type:'각기둥',team:[1,3],lv:2,quote:'밑면의 변을 세어 봐. 옆면의 수와 어떤 관계가 있을까?'},
+ {name:'단아',face:17,color:'#ff7950',badge:'불꽃',symbol:'♦',type:'각뿔',team:[4,6],lv:4,quote:'꼭대기에서 만나는 모서리를 잘 살펴봐!'},
+ {name:'해솔',face:19,color:'#48caff',badge:'물결',symbol:'≈',type:'원기둥과 원뿔',team:[8,9],lv:6,quote:'높이와 모선이 어떻게 다른지 알고 있니?'},
+ {name:'루나',face:21,color:'#be8df9',badge:'초승달',symbol:'☾',type:'종합 응용',team:[2,7,8],lv:8,quote:'그동안 배운 도형의 규칙을 모두 써야 할 거야.'},
+ {name:'노바',face:20,color:'#ffcf45',badge:'챔피언',symbol:'★',type:'별빛 리그',team:[3,5,9],lv:10,quote:'네 친구들과 함께 어디까지 성장했는지 보여 줘!'}
+]
+const fresh=()=>({collection:{},lead:null,zone:0,x:813,y:555,coins:30,juice:3,candy:1,won:[],loot:[],wins:0,quests:[],correct:0})
+let s=read('rpg',null),battle=null
+const ids=()=>Object.keys(s.collection).map(Number)
+const level=id=>Math.min(12,1+Math.floor(s.collection[id].xp/35))
+const stage=l=>l>=6?2:l>=3?1:0
+const titleAt=(id,l)=>evolved[id][stage(l)-1]||names[id]
+const nick=id=>titleAt(id,level(id))
+const maxHP=id=>48+level(id)*6+stage(level(id))*8
+const own=id=>s.collection[id]
+const badges=()=>s.won.filter(i=>i<4).length
+function recruit(id,l=1){
+  if(own(id))return
+  s.collection[id]={xp:(l-1)*35,hp:1}
+  own(id).hp=maxHP(id)
+  if(s.lead===null)s.lead=id
+}
+if(!s){
+  s=fresh()
+  for(const id of read('dex',[]))if(Number.isInteger(id)&&shapes[id])recruit(id)
+}
+let sound=read('sound',true),music=read('music',true),unlocked=false
+const tracks=['theme-11.ogg','theme-16.ogg'].map(file=>{const a=new Audio();a.preload='none';a.src=file;a.loop=true;a.volume=.13;return a})
+function syncTrack(){
+  tracks.forEach((a,i)=>{
+    if(unlocked&&music&&!document.hidden&&i===Number(!!battle))a.play().catch(()=>{})
+    else a.pause()
   })
 }
-function tiles(list){
-  return '<div class="grid">'+list.map(m=>'<button class="tile '+(caught.has(m.id)?'':'locked')+'" data-id="'+m.id+'"><small>No. '+String(m.id+1).padStart(2,'0')+'</small><canvas></canvas>'+(caught.has(m.id)?m.name+' · '+m.solid:'??? · 만나기')+'</button>').join('')+'</div>'
+function fx(key='click'){
+  if(!sound||!media[key])return
+  const a=new Audio(media[key]);a.volume=.32;a.play().catch(()=>{})
+}
+function unlock(){if(!unlocked){unlocked=true;syncTrack()}}
+document.addEventListener('pointerdown',unlock)
+document.addEventListener('keydown',unlock)
+document.addEventListener('visibilitychange',syncTrack)
+function animate(el,frames,duration=400){if(!reduce&&el)el.animate(frames,{duration,easing:'ease-in-out'})}
+let toastTimer
+function toast(msg){
+  $('toast').textContent=msg;$('toast').hidden=false
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)
+}
+function persist(){
+  const ok=save('rpg',s)
+  if(!ok)toast('이 브라우저에는 기록을 저장할 수 없어.')
+}
+const art=(id,l=1,css='')=>'<canvas aria-label="'+titleAt(id,l)+'" class="sprite '+css+'" data-art="'+id+'" data-stage="'+stage(l)+'"></canvas>'
+function paint(root){root.querySelectorAll('canvas[data-art]').forEach(el=>sprite(el,+el.dataset.art,+el.dataset.stage))}
+const face=id=>'<img alt="" class="portrait" src="'+media['face'+id]+'">'
+const coin='<i class="coin" style="background-image:url('+media.coin+')"></i>'
+const medal=i=>'<b class="medal" style="--metal:'+gyms[i].color+'">'+gyms[i].symbol+'</b>'
+const btn=(key,label,cls='btn')=>'<button class="'+cls+'" data-act="'+key+'">'+label+'</button>'
+const primary=(key,label)=>btn(key,label,'btn primary')
+const goBack=()=>popup.close()
+function box(name,html){modal(name,html);paint(popup);popup.focus({preventScroll:true})}
+const bar=(val,max)=>'<span class="meter"><span style="width:'+Math.max(0,val/max*100)+'%;background:'+(val/max>.45?'#41ce82':val/max>.2?'#ffb331':'#ff5f54')+'"></span></span>'
+function hud(){
+  $('world').classList.toggle('first',s.lead===null)
+  $('starter').hidden=s.lead!==null
+  $('place').innerHTML='<i>'+icon('pin')+'</i>'+areas[s.zone]
+  $('atlas').innerHTML='<i class="mapicon">◆</i>지도'
+  $('badges').innerHTML=medal(s.won.includes(4)?4:0)+'배지 '+badges()+'/4'
+  $('bag').innerHTML='<span>가방</span>'+coin+s.coins
+  if(s.lead===null){
+    $('picks').innerHTML=[0,4,8].map(id=>btn('pick:'+id,art(id)+'<span>'+names[id]+'<small>'+shapes[id].solid+'</small></span>','pick')).join('')
+    paint($('picks'));return
+  }
+  let id=s.lead
+  $('party').innerHTML=art(id,level(id))+'<span>'+nick(id)+' <small>Lv.'+level(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
+  paint($('party'))
+  const task=ids().length===1?'야생 도형몬 포획하기':badges()<4?areas[gyms.findIndex((_,i)=>!s.won.includes(i))+1]+' 관장에게 도전하기':!s.won.includes(4)?'별빛 리그 도전하기':ids().length<10?'도감 10종 완성하기':'챔피언의 모험 일지'
+  $('goal').innerHTML='<i>★</i>'+task+'　›'
+}
+function member(id){
+  return art(id,level(id))+'<span>'+nick(id)+'　Lv.'+level(id)+'<small>'+shapes[id].solid+' · HP '+own(id).hp+'/'+maxHP(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'+(id===s.lead?'<em>선두</em>':'')
+}
+function team(){
+  box(battle?'교체할 친구 선택':'나의 도형몬',ids().map(i=>btn((battle?'swap:':'inspect:')+i,member(i),'row')).join('')+
+    '<p class="note">'+(battle?'체력이 남은 친구와 교체할 수 있어.':'도형몬을 눌러 선두를 바꾸거나 성장 기록을 확인해.')+'</p>')
 }
 function dex(){
-  play(659,784)
-  modal('도형몬 도감　'+caught.size+'/10','<p class="note">친구를 눌러 관찰하거나 다시 도전해 봐.</p>'+kinds.map((k,i)=>'<em>'+k+'</em>'+tiles(shapes.filter(m=>m.area===i))).join(''))
-  popup.querySelectorAll('.tile').forEach(btn=>{
-    const id=Number(btn.dataset.id)
-    sprite(btn.querySelector('canvas'),id)
-    btn.onclick=()=>caught.has(id)?inspect(shapes[id],true):enter(id)
-  })
+  box('도형몬 도감　'+ids().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'travel:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:places[i]+' 가기'),'tile'+(own(id)?'':' locked'))).join('')+'</div>').join(''))
 }
-function inspect(m,owned=false){
-  play(740)
-  modal(owned?m.name+' · '+m.solid:'도형 힌트',
-    '<canvas id="model" tabindex="0" width="680" height="460" aria-label="입체도형 모형, 방향키로 회전"></canvas><p class="note">위아래, 좌우로 돌려 봐.<br>밑면이 보이면 초록색으로 표시돼.</p>'+
-    (owned?'<div class="stats">밑면의 모양 · '+m.base+'<br>'+m.facts+'</div><button class="btn" id="back">도감</button> <button class="btn primary" id="review">다시 도전</button>':
-      '<p>'+quiz[turn].hint+'</p><button class="btn primary" id="back">문제로 돌아가기</button>'))
+function inspect(id){
+  const m=shapes[id],l=level(id),st=stage(l)
+  box(nick(id)+' · Lv.'+l,'<div class="lineage">'+[1,3,6].map((v,i)=>'<div class="'+(i>st?'locked':'')+'">'+art(id,v)+'<small>'+(i>st?'Lv.'+v+' 진화':titleAt(id,v))+'</small></div>').join('')+'</div>'+
+    '<p>HP '+own(id).hp+'/'+maxHP(id)+'　'+(l===12?'최고 레벨':'경험치 '+own(id).xp%35+'/35')+'<br>특기 · '+skills[id]+' ('+bonuses[m.area]+')</p><div class="stats">'+m.solid+' · 밑면은 '+m.base+'<br>'+m.facts+'</div>'+
+    '<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려서 초록색 밑면을 찾아봐.</p>'+
+    btn('team','목록')+' '+(s.lead!==id&&own(id).hp?primary('swap:'+id,'선두로 선택'):btn('bag','가방')))
   model($('model'),m)
-  $('back').onclick=owned?dex:()=>popup.close()
-  if(owned)$('review').onclick=()=>enter(m.id)
 }
-function help(){modal('도형몬 탐험 방법',
-  '<p>야생 도형몬의 몸통을 관찰해 봐.<br>눈과 잎사귀, 팔다리는 빼고 생각해!</p><p><em>세 문제</em>를 맞히고 포획하기를 누르면<br>도감에 새 친구가 등록돼.</p><p>틀리면 하트가 하나 줄어들어.<br>모두 써도 같은 친구에게 다시 도전할 수 있어.</p><p>어려울 땐 <em>힌트</em>나 도형몬을 눌러 봐.<br>지역 이름을 누르면 단원을 바꿀 수 있어.</p><p class="note">숫자 키 1~4로도 정답을 고를 수 있어.<br>도감은 이 기기의 현재 브라우저에 저장돼.</p><button class="btn primary" id="ok">알겠어!</button>')}
-popup.addEventListener('click',e=>{
-  if(e.target.id==='ok')popup.close()
-  if(e.target.id==='reset'){
-    modal('도감을 비울까?','<p>이 브라우저에 저장한 도형몬과 진행 기록이 모두 사라져. 이 작업은 되돌릴 수 없어.</p><button class="btn" id="erase">기록 지우기</button> <button class="btn primary" id="ok">취소</button>')
-  }
-  if(e.target.id==='erase'){
-    caught.clear();save('dex',[]);updateCount();enter(0)
-  }
-})
-
-$('help').onclick=()=>{
-  help()
-  if(caught.size)popup.insertAdjacentHTML('beforeend','<p class="note"><button id="reset">도감 초기화</button></p>')
+function grow(id,n){
+  let l=level(id),m=maxHP(id),old=nick(id)
+  own(id).xp=Math.min(385,own(id).xp+n)
+  if(level(id)===l)return ''
+  own(id).hp=Math.min(maxHP(id),own(id).hp+maxHP(id)-m+15)
+  return stage(l)!==stage(level(id))?old+' → '+nick(id)+' 진화!':nick(id)+' 레벨 업! Lv.'+level(id)
 }
-$('location').onclick=map
-$('dex').onclick=dex
-$('pet').onclick=$('hint').onclick=()=>inspect(active)
-document.addEventListener('keydown',e=>{
-  if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-4]$/.test(e.key))answer(+e.key-1)
-})
-updateCount()
-const last=shapes[read('last',0)]
-enter(last&&!caught.has(last.id)?last.id:shapes.find(m=>!caught.has(m.id))?.id??0)
-if(!reduce)setInterval(()=>{
-  if(document.hidden||popup.open)return
-  sprite($('monster'),active.id,true)
-  setTimeout(()=>sprite($('monster'),active.id),125)
-},4900)
+function recover(){
+  ids().forEach(id=>own(id).hp=maxHP(id));persist();hud();fx('confirmation')
+  box('회복 완료',face(9)+'<p>모두 건강해졌어! 언제든 무료로 쉬어 가렴.</p>'+primary('close','모험 계속하기'))
+}
+function bag(shop=false){
+  const info=shop?'열매 주스는 HP를 40 회복해. 별사탕은 경험치를 35 올려 줘.':'선두인 '+nick(s.lead)+'에게 줄 물건을 골라 봐.'
+  box(shop?'햇살 상점':'모험 가방','<h2>'+coin+' '+s.coins+' 코인</h2><p>'+info+'</p>'+
+    btn(shop?'buy:0':'use:0','<b class="potion">♥</b><span>열매 주스 × '+s.juice+'<small>HP +40</small></span><em>'+(shop?'15 코인':'사용')+'</em>','row')+
+    btn(shop?'buy:1':'use:1','<b class="candy">★</b><span>별사탕 × '+s.candy+'<small>경험치 +35</small></span><em>'+(shop?'55 코인':'사용')+'</em>','row')+
+    (shop?btn('bag','가방 보기'):btn('team','선두 바꾸기'))+' '+primary('close','돌아가기'))
+}
+function buy(i){
+  let cost=i?55:15
+  if(s.coins<cost)return notice('코인이 부족해','대결에서 이기거나 보물상자를 찾아봐.','shop')
+  s.coins-=cost;s[i?'candy':'juice']++;fx('confirmation');persist();hud();bag(true)
+}
+function juice(){
+  const id=s.lead
+  if(!s.juice||own(id).hp===maxHP(id))return false
+  s.juice--;own(id).hp=Math.min(maxHP(id),own(id).hp+40)
+  fx('pluck');return true
+}
+function use(i){
+  let id=s.lead
+  if(!i){
+    if(!juice())return notice('사용할 수 없어',s.juice?'이미 체력이 가득 찼어.':'상점에서 열매 주스를 구할 수 있어.','bag')
+    persist();hud();bag();return
+  }
+  if(!s.candy||level(id)>=12)return notice('사용할 수 없어',s.candy?'이미 최고 레벨이야.':'상점에서 별사탕을 구할 수 있어.','bag')
+  s.candy--
+  const msg=grow(id,35)
+  persist();hud();follower();fx('power-up')
+  box(msg,art(id,level(id),'award')+'<p>경험치 +35</p>'+primary('bag','가방으로'))
+}
+function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,'확인'))}
+function record(){
+  box(s.won.includes(4)?'별빛 리그 챔피언':'나의 배지　'+badges()+'/4',gyms.map((g,i)=>
+    btn('travel:'+(i===4?0:i+1),'<div class="'+(s.won.includes(i)?'':'dim')+'">'+medal(i)+'</div><span>'+g.badge+(i<4?' 배지':'')+'<small>'+g.name+' · '+(i===4?'마을 천문대':areas[i+1])+'</small></span><em>'+(s.won.includes(i)?'획득':'이동')+'</em>','row')).join('')+
+    '<p>대결 '+s.wins+'승　정답 '+s.correct+'개　도감 '+ids().length+'/10</p>'+btn('quest','모험 일지'))
+}
+function quest(){
+  let list=[[ids().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[ids().length===10,'도감 완성하기']]
+  box('모험 일지',face(9)+'<p>네 체육관의 배지를 모아 천문대에서 챔피언에게 도전해 봐!</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">임무마다 별사탕 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
+}
+function settings(){
+  box('게임 설정',btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
+    '<p>가고 싶은 곳을 누르거나 방향키로 움직여 봐. 가까이에서 스페이스바를 누르면 대화할 수 있어.</p><p>정답을 고르면 공격해. 두 번 연속 맞히면 다음 공격이 강해져. 상대 체력이 절반 이하면 야생 도형몬을 잡을 수 있어.</p><p>레벨 3과 6에 진화해. 선두는 친구 목록에서 바꿀 수 있어.</p><p class="note">모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
+}
+function atlas(){
+  box('탐험 지도',areas.map((p,i)=>btn('travel:'+i,'<span><small>'+(i?gyms[i-1].type+' · 권장 Lv.'+gyms[i-1].lv:'회복소 · 상점 · 별빛 리그')+'</small>'+p+'</span><span>'+(s.zone===i?'현재 위치':s.won.includes(i-1)?'★ 이동':'이동 ›')+'</span>','area').replace('class="area"','class="area" style="background-image:url('+maps[i]+')"')).join('')+'<p class="note">어느 지역이든 자유롭게 갈 수 있어.</p>')
+}

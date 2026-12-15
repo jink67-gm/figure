@@ -4,32 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#75ceef">
-<title>도형몬 | 입체도형 탐험</title>
+<title>도형몬 | 별빛 리그의 모험</title>
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
-<main id="game">
-  <header>
-    <h1 aria-label="도형몬"><span>도</span><span>형</span><span>몬</span><i data-icon="leaf"></i></h1>
-    <button id="location" class="dark" aria-label="탐험 지역 선택"><i data-icon="pin"></i><span id="place"></span><b>▼</b></button>
-    <nav>
-      <button id="dex" class="btn"><i data-icon="book"></i>도감 <span id="count"></span></button>
-      <button id="audio" class="btn square" aria-label="효과음"></button>
-      <button id="help" class="btn square" aria-label="게임 방법">?</button>
-    </nav>
-  </header>
-  <section id="wild" aria-label="야생 도형몬">
-    <div id="actor">
-      <div id="shade"></div>
-      <button id="pet" aria-label="도형몬 살펴보기"><canvas id="monster"></canvas></button>
-      <i data-icon="spark"></i><i data-icon="spark"></i><i data-icon="spark"></i>
-      <div id="name" class="dark"></div>
-    </div>
-  </section>
-  <section id="quiz" class="panel" aria-label="포획 퀴즈">
+<main id="world">
+<div id="land"><div id="things"></div><div id="buddy"></div><div id="hero"></div><div id="target" hidden></div></div>
+<div class="hud">
+ <div class="brand"><h1 aria-label="도형몬"><span>도</span><span>형</span><span>몬</span><i data-icon="leaf"></i></h1>
+ <button id="place" class="dark"></button></div>
+ <nav id="nav">
+ <button class="btn" id="atlas">지도</button><button class="btn" id="dex"><i data-icon="book"></i>도감</button>
+ <button class="btn" id="badges"></button><button class="btn square" id="settings" aria-label="설정 및 게임 방법">☰</button>
+ </nav>
+</div>
+<button id="goal" class="dark"></button>
+<div id="dock">
+ <button id="party" class="btn"></button>
+ <button id="talk" class="btn primary" hidden></button>
+ <button id="bag" class="btn"></button>
+</div>
+<section id="starter" class="panel" hidden>
+ <div class="ribbon">✦　모험의 시작　✦</div>
+ <h2>첫 파트너를 골라 줘!</h2>
+ <div id="picks"></div>
+</section>
+</main>
+<main id="game" hidden>
+  <div id="battleTop"><button id="leave" class="btn">돌아가기</button><div id="encounter" class="dark"></div><button id="audio" class="btn square" aria-label="효과음"></button></div>
+  <div id="arena">
+   <div class="fighter" id="mine"><div class="hp"></div><canvas></canvas></div>
+   <div class="fighter" id="theirs"><div class="hp"></div><canvas></canvas></div>
+  </div>
+  <section id="quiz" class="panel" aria-label="도형 대결">
     <div class="line">
-      <div id="badge"><i data-icon="gem"></i>포획 퀴즈 <span id="round"></span></div>
-      <div id="lives" role="img"></div>
+      <div id="badge"></div>
+      <button id="switch">교체</button><button id="heal"></button>
       <button id="hint"><i data-icon="bulb"></i>힌트</button>
     </div>
     <h2 id="question" aria-live="polite"></h2>
@@ -37,9 +47,12 @@
     <div id="result" hidden aria-live="polite"></div>
   </section>
 </main>
+<div id="toast" role="status" hidden></div>
 <dialog id="popup" class="panel" aria-labelledby="title"></dialog>
+<script src="media.js"></script>
 <script src="art.js"></script>
 <script src="quiz.js"></script>
 <script src="game.js"></script>
-</body>
-</html>
+<script src="world.js"></script>
+<script src="battle.js"></script>
+</body></html>

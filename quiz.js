@@ -21,7 +21,7 @@ function shuffled(arr){
   }
   return copy
 }
-function questions(m,again){
+function questions(m){
   const {name,id,n,base,solid,faces,edges,vertices,point}=m
   const q=(text,options,correct,hint,why)=>({text,options,correct,hint,why})
   const num=(text,count,hint,why,others=[count+1,count-1,count+2])=>
@@ -39,7 +39,12 @@ function questions(m,again){
     const special=point?q('원뿔의 꼭짓점과 밑면의 원 위의 한 점을 이은 선분은?',shuffled(['지름','반지름','모선','높이']),'모선','옆면 위에 있는 곧은 선분이야.','모선은 꼭짓점과 밑면의 원 위의 한 점을 잇는 선분이야.'):
       q('원기둥의 옆면을 높이를 따라 잘라 펼치면?',shuffled(['원','삼각형','직사각형','오각형']),'직사각형','종이로 만든 둥근 통을 위에서 아래로 곧게 잘라 펼쳐 봐.','직사각형의 두 변은 각각 밑면의 둘레와 원기둥의 높이만큼 길어.')
     const spin=q('어떤 평면도형을 한 변을 축으로 한 바퀴 돌리면 '+solid+'이 될까?',shuffled(['직사각형','직각삼각형','원','정오각형']),point?'직각삼각형':'직사각형',point?'직각을 낀 변 중 하나가 회전축이야.':'두 밑면의 크기가 서로 같아야 해.',point?'직각삼각형에서 직각을 낀 한 변을 축으로 돌리면 원뿔이 돼.':'직사각형의 한 변을 축으로 돌리면 원기둥이 돼.')
-    return again?[surface,spin,id===8?high:special]:[identify,circles,id===8?special:high]
+    {
+      const radius=2+Math.floor(Math.random()*8)
+      const width=q(solid+'의 밑면 반지름이 '+radius+' cm라면 지름은?',shuffled([radius,2*radius,2*radius+1,3*radius].map(x=>x+' cm')),2*radius+' cm','원의 중심을 지나는 지름을 생각해 봐.','지름은 반지름의 2배이므로 '+radius+' × 2 = '+2*radius+' (cm)야.')
+      const vertex=num(solid+'의 꼭짓점은 모두 몇 개일까?',point?1:0,'끝이 뾰족한 곳을 찾아봐.',point?'원뿔의 꼭짓점은 1개야.':'원기둥에는 꼭짓점이 없어.',point?[0,2,3]:[1,2,3])
+      return [identify,circles,surface,high,special,spin,width,vertex]
+    }
   }
   const baseQ=q(body+'의 밑면은 어떤 모양일까?',['삼각형','사각형','오각형','육각형'],base,
     '초록색 밑면을 한 바퀴 따라가며 변을 세어 봐.','밑면의 변이 '+n+'개니까 '+base+'이야. '+name+'의 몸통은 '+solid+'이지!')
@@ -50,8 +55,15 @@ function questions(m,again){
     '밑면의 모서리 '+(edges-n)+'개에 '+(point?'꼭짓점으로 모이는 ':'두 밑면을 잇는 ')+n+'개를 더하면 '+edges+'개야.',[edges-2,edges+2,point?3*n:2*n])
   const v=num(solid+'의 꼭짓점은 모두 몇 개일까?',vertices,point?'밑면의 꼭짓점에 맨 위의 꼭짓점도 더해 봐.':'두 밑면에 있는 꼭짓점을 모두 세어 봐.',
     point?'밑면에 '+n+'개, 맨 위에 1개가 있어서 모두 '+vertices+'개야.':'각 밑면에 꼭짓점이 '+n+'개씩 있으니 '+n+' × 2 = '+vertices+'개야.')
-  if(again)return [identify,sideShape,shuffled([v,e,f])[0]]
-  return [baseQ,id%2?side:f,id%2?v:e]
+  {
+    const group=point?'각뿔':'각기둥'
+    const reverse=q('모서리가 '+edges+'개인 '+group+'은 무엇일까?',shuffled(numbers.slice(3).map(k=>k+group)),solid,
+      '밑면의 변 수에 '+(point?'2를':'3을')+' 곱하면 모서리 수가 돼.',
+      '밑면의 변은 '+edges+' ÷ '+(point?2:3)+' = '+n+'(개)이므로 '+solid+'이야.')
+    const nets=num(solid+'의 전개도에서 밑면과 옆면을 합치면 모두 몇 개일까?',faces,
+      '전개도에서도 면의 수는 그대로야.','옆면 '+n+'개와 밑면 '+(point?1:2)+'개를 더하면 '+faces+'개야.')
+    return [baseQ,identify,side,sideShape,f,e,v,reverse,nets]
+  }
 }
 
 // Orthographic projection. Dashed lines show the edges behind the solid.
