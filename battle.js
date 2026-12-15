@@ -75,7 +75,7 @@ function answer(i){
   fx(right?'confirmation':'error')
   b.round++
   report((right?'정답! 기력 +1':'정답은 '+b.q.correct)+'　◆ '+b.energy+'/4',b.q.why,b.round===3?'기력 '+b.energy+'로 배틀 시작':'다음 문제',()=>{
-    if(b.round===3){b.live=true;moves()}else nextQuestion()
+    if(b.round===3){b.live=true;syncTrack();moves()}else nextQuestion()
   })
 }
 function report(title,desc,label,fn,catchable=false){
