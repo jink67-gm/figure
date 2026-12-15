@@ -14,8 +14,6 @@ function startFight(kind,n){
   const label=gym?(n===4?'챔피언 ':'관장 ')+gym.name:wild?'야생 도형몬':kind==='cave'?'동굴의 수호자':'친선 대결'
   battle={kind,n,roster,l,index:0,combo:0,busy:false,used:new Set([s.lead]),label,wild,gym}
   $('world').hidden=true;$('game').hidden=false;$('toast').hidden=true
-  const bg=kind==='cave'?media.field10:(z===4||n===4&&gym)?media.field7:terrain[Math.max(0,z-1)]
-  $('game').style.setProperty('--land','url("'+bg+'")')
   window.scrollTo(0,0)
   syncTrack();fx('open');enemy()
 }
@@ -70,6 +68,7 @@ function nextQuestion(retry=false){
     btn.onclick=()=>answer(i)
     $('choices').append(btn)
   })
+  battleScene()
 }
 function answer(i){
   const b=battle
@@ -98,7 +97,7 @@ function answer(i){
       }
     }
     fx(special?'power-up':'confirmation')
-    animate($('mine').lastChild,[{translate:'0'},{translate:'32% -12%'},{translate:'0'}])
+    animate($('mine').lastChild,[{marginLeft:'0px'},{marginLeft:'min(7vw,54px)'},{marginLeft:'0px'}])
     animate($('theirs').lastChild,[{filter:'brightness(1)'},{filter:'brightness(3)'},{filter:'brightness(1)'}])
   }else{
     b.combo=0;b.missed.push(i)

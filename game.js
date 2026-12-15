@@ -23,7 +23,7 @@ function modal(title,html){
   popup.scrollTop=0
 }
 popup.onclick=e=>{if(e.target===popup){const r=popup.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close()}}
-const maps=['village.webp','woods.webp','ridge.webp','shore.webp','peak.webp']
+$('logo').src=titleLogo()
 const areas=['별빛 마을', ...places,'수정 봉우리']
 const evolved=[
  ['네모싹','네모가든'],['세모윙','세모스톰'],['꽃봉오리','꽃의여왕'],['보라뿔','보라드래곤'],
@@ -38,7 +38,7 @@ const gyms=[
  {name:'루나',face:21,color:'#be8df9',badge:'초승달',symbol:'☾',type:'종합 응용',team:[2,7,8],lv:8,quote:'그동안 배운 도형의 규칙을 모두 써야 할 거야.'},
  {name:'노바',face:20,color:'#ffcf45',badge:'챔피언',symbol:'★',type:'별빛 리그',team:[3,5,9],lv:10,quote:'네 친구들과 함께 어디까지 성장했는지 보여 줘!'}
 ]
-const fresh=()=>({collection:{},lead:null,zone:0,x:813,y:555,coins:30,juice:3,candy:1,won:[],loot:[],wins:0,quests:[],correct:0})
+const fresh=()=>({collection:{},lead:null,zone:0,x:49,y:74,pixel:1,room:null,coins:30,juice:3,candy:1,won:[],loot:[],wins:0,quests:[],correct:0})
 let s=read('rpg',null),battle=null
 const ids=()=>Object.keys(s.collection).map(Number)
 const level=id=>Math.min(12,1+Math.floor(s.collection[id].xp/35))
@@ -58,22 +58,6 @@ if(!s){
   s=fresh()
   for(const id of read('dex',[]))if(Number.isInteger(id)&&shapes[id])recruit(id)
 }
-let sound=read('sound',true),music=read('music',true),unlocked=false
-const tracks=['theme-11.ogg','theme-16.ogg'].map(file=>{const a=new Audio();a.preload='none';a.src=file;a.loop=true;a.volume=.13;return a})
-function syncTrack(){
-  tracks.forEach((a,i)=>{
-    if(unlocked&&music&&!document.hidden&&i===Number(!!battle))a.play().catch(()=>{})
-    else a.pause()
-  })
-}
-function fx(key='click'){
-  if(!sound||!media[key])return
-  const a=new Audio(media[key]);a.volume=.32;a.play().catch(()=>{})
-}
-function unlock(){if(!unlocked){unlocked=true;syncTrack()}}
-document.addEventListener('pointerdown',unlock)
-document.addEventListener('keydown',unlock)
-document.addEventListener('visibilitychange',syncTrack)
 function animate(el,frames,duration=400){if(!reduce&&el)el.animate(frames,{duration,easing:'ease-in-out'})}
 let toastTimer
 function toast(msg){
@@ -86,8 +70,8 @@ function persist(){
 }
 const art=(id,l=1,css='')=>'<canvas aria-label="'+titleAt(id,l)+'" class="sprite '+css+'" data-art="'+id+'" data-stage="'+stage(l)+'"></canvas>'
 function paint(root){root.querySelectorAll('canvas[data-art]').forEach(el=>sprite(el,+el.dataset.art,+el.dataset.stage))}
-const face=id=>'<img alt="" class="portrait" src="'+media['face'+id]+'">'
-const coin='<i class="coin" style="background-image:url('+media.coin+')"></i>'
+const face=id=>'<img alt="" class="portrait" src="'+portrait(id)+'">'
+const coin='<i class="coin"></i>'
 const medal=i=>'<b class="medal" style="--metal:'+gyms[i].color+'">'+gyms[i].symbol+'</b>'
 const btn=(key,label,cls='btn')=>'<button class="'+cls+'" data-act="'+key+'">'+label+'</button>'
 const primary=(key,label)=>btn(key,label,'btn primary')
@@ -97,7 +81,7 @@ const bar=(val,max)=>'<span class="meter"><span style="width:'+Math.max(0,val/ma
 function hud(){
   $('world').classList.toggle('first',s.lead===null)
   $('starter').hidden=s.lead!==null
-  $('place').innerHTML='<i>'+icon('pin')+'</i>'+areas[s.zone]
+  $('place').innerHTML='<i>'+icon('pin')+'</i>'+(map?.label||areas[s.zone])
   $('atlas').innerHTML='<i class="mapicon">◆</i>지도'
   $('badges').innerHTML=medal(s.won.includes(4)?4:0)+'배지 '+badges()+'/4'
   $('bag').innerHTML='<span>가방</span>'+coin+s.coins
@@ -182,8 +166,5 @@ function quest(){
 }
 function settings(){
   box('게임 설정',btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
-    '<p>가고 싶은 곳을 누르거나 방향키로 움직여 봐. 가까이에서 스페이스바를 누르면 대화할 수 있어.</p><p>정답을 고르면 공격해. 두 번 연속 맞히면 다음 공격이 강해져. 상대 체력이 절반 이하면 야생 도형몬을 잡을 수 있어.</p><p>레벨 3과 6에 진화해. 선두는 친구 목록에서 바꿀 수 있어.</p><p class="note">모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
-}
-function atlas(){
-  box('탐험 지도',areas.map((p,i)=>btn('travel:'+i,'<span><small>'+(i?gyms[i-1].type+' · 권장 Lv.'+gyms[i-1].lv:'회복소 · 상점 · 별빛 리그')+'</small>'+p+'</span><span>'+(s.zone===i?'현재 위치':s.won.includes(i-1)?'★ 이동':'이동 ›')+'</span>','area').replace('class="area"','class="area" style="background-image:url('+maps[i]+')"')).join('')+'<p class="note">어느 지역이든 자유롭게 갈 수 있어.</p>')
+    '<p>가고 싶은 곳을 누르거나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>정답을 고르면 공격해. 두 번 연속 맞히면 다음 공격이 강해져. 상대 체력이 절반 이하면 야생 도형몬을 잡을 수 있어.</p><p>레벨 3과 6에 진화해. 선두는 친구 목록에서 바꿀 수 있어.</p><p class="note">지역 이름을 누르면 목적지를 찾아갈 수 있어. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
 }

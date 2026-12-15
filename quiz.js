@@ -1,5 +1,4 @@
 const places=['새싹 초원','노을 산길','달빛 호수']
-const terrain=['meadow.webp','sunset.webp','lake.webp']
 const kinds=['1학기 · 각기둥','1학기 · 각뿔','2학기 · 원기둥과 원뿔']
 const names=['네모링','세모핀','꽃송이','보라콩','불씨뿔','여우별','눈송뿔','별밤이','버블통','딸기콘']
 const numbers=['','','','삼','사','오','육']

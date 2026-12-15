@@ -1,197 +1,322 @@
-// All coordinates are feet positions on 1536 × 1024 maps.
-const zones=[
- [[50,502,1480,554],[310,361,401,524],[1113,368,1190,522],[607,438,887,609],[675,552,808,965],[718,107,820,248],[607,210,913,267],[576,269,655,442],[869,265,945,445],[608,233,700,298],[840,228,919,295],[516,546,679,650],[553,629,686,780],[341,876,713,930],[329,851,400,905],[805,550,962,639],[805,605,860,899],[743,888,1166,934],[1077,851,1175,909]],
- [[72,430,1466,653],[170,349,1371,721],[282,315,565,351],[960,315,1250,369],[696,297,829,408],[254,665,1267,820],[432,790,1128,862],[692,843,821,969]],
- [[150,396,1369,741],[265,726,1230,890],[170,278,298,405],[281,360,438,426],[1045,320,1195,410],[475,330,710,412],[708,831,809,977]],
- [[100,465,1400,566],[221,530,1300,815],[374,798,1126,852],[562,275,626,490],[680,823,800,976]],
- [[156,455,1340,715],[340,399,1140,460],[710,306,832,444],[308,686,1217,872],[663,846,823,971]]
-]
-const wildGroups=[[],[0,1,2,3],[4,5,6,7],[8,9],[3,6,7,9]]
-const positions=[[],[[370,493],[582,713],[945,495],[1180,706]],[[339,512],[513,765],[897,574],[1178,732]],[[408,670],[1000,607]],[[416,534],[553,783],[925,565],[1113,776]]]
-const doors=[[1151,390],[768,323],[1120,360],[596,300],[768,370]]
-const chestPlaces=[[898,910],[260,690],[807,810],[1169,767],[310,689]]
-const rivals=[[0,0],[1222,443],[726,443],[796,537],[1204,538]]
-let spots=[],path=[],dest=null,walkable,nearest=null,zoomX=1,zoomY=1,ox=0,oy=0,petX,petY,dir=0
-const keys=new Set()
-const dist=(x,y)=>Math.hypot(x-s.x,y-s.y)
-const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
-function allowed(x,y){
-  return zones[s.zone].some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d)
-}
+const outdoors=makeLand()
+const keys=new Set(),castCache=new Map(),monCache=new Map()
+const view=$('land'),brush=PX.pen(view)
+let map,spots=[],path=[],dest,nearest,step,dir=0,lastPaint=0,encounterSteps=0,pet,camX=0,camY=0,drawAgain=true
+const delta=[[0,1],[0,-1],[-1,0],[1,0]]
 function stop(){
-  path=[];dest=null;keys.clear();$('target').hidden=true
+  path=[];dest=null;step=null;keys.clear();drawAgain=true
 }
-function route(x,y,goal=null){
-  if(s.lead===null||battle||popup.open)return
-  stop()
-  const start=Math.round(s.y/16)*96+Math.round(s.x/16)
-  const came=new Int16Array(6144).fill(-1),queue=[start]
-  came[start]=start
-  let best=start,d=Infinity
-  for(let k=0;k<queue.length;k++){
-    const n=queue[k],dx=n%96*16-x,dy=Math.floor(n/96)*16-y
-    const score=dx*dx+dy*dy
-    if(score<d){best=n;d=score;if(d<=64)break}
-    for(let a of [1,-1,96,-96,95,-95,97,-97]){
-      const j=n+a
-      if(!walkable[j]||came[j]!==-1)continue
-      if(Math.abs(a)===95||Math.abs(a)===97){
-        const row=a>0?96:-96
-        if(!walkable[n+row]||!walkable[j-row])continue
-      }
-      came[j]=n;queue.push(j)
-    }
-  }
-  if(goal&&d>120**2)return toast('조금 더 가까이 가 봐.')
-  for(let n=best;n!==start;n=came[n])path.unshift([n%96*16,Math.floor(n/96)*16])
-  dest=goal
-  if(!path.length&&goal){stop();interact(goal);return}
-  if(path.length){
-    $('target').hidden=false;locate($('target'),...path.at(-1))
-  }
+function follower(){drawAgain=true}
+function playerFrame(id,d,foot,blink=false){
+  const key=[id,d,foot,blink].join('-')
+  if(!castCache.has(key))castCache.set(key,traveler(id,d,foot,blink))
+  return castCache.get(key)
 }
-function locate(el,x,y){el.style.left=x+'px';el.style.top=y+'px'}
-function person(n){return '<span class="human" style="background-image:url('+media['char'+n]+')"></span>'}
-function follower(){
-  $('buddy').innerHTML=s.lead===null?'':art(s.lead,level(s.lead));paint($('buddy'))
+function mini(id,l=1){
+  let k=id*3+stage(l)
+  if(!monCache.has(k)){
+    const c=PX.sheet(22,22)
+    sprite(c,id,stage(l));monCache.set(k,c)
+  }
+  return monCache.get(k)
+}
+function size(){
+  const w=innerWidth,h=innerHeight
+  const scale=map.room?Math.min(w/238,h/208):Math.max(1,Math.min(w/(s.lead===null?224:169),h/238,Math.max(w/430,h/300)))
+  view.width=Math.round(w/scale);view.height=Math.round(h/scale)
+  brush.ctx.imageSmoothingEnabled=false
+  drawAgain=true
 }
 function build(){
   stop()
-  const z=s.zone
-  $('land').style.backgroundImage='url("'+maps[z]+'")'
-  $('hero').innerHTML=person(6)+'<b class="pointer"></b>'
-  petX=s.x+94;petY=s.y+6;follower()
-  walkable=Uint8Array.from({length:6144},(_,i)=>Number(allowed(i%96*16,Math.floor(i/96)*16)))
-  spots=[]
-  function add(key,label,x,y,html='',cls='',value=0){spots.push({key,label,x,y,html,cls,value})}
-  if(!z){
-    add('gate','탐험길',768,166,'','gate')
-    add('recover','회복소',357,390)
-    add('gym','별빛 리그',1152,390,'','',4)
-    add('shop','상점',359,883)
-    add('home','우리 집',1120,884)
-    add('quest','솔 박사',632,540,person(9),'npc')
-    add('coach','연습 대결',1031,542,person(15),'npc')
-  }else{
-    add('gym',gyms[z-1].name+' 체육관',...doors[z],'','gym',z-1)
-    add('homeward','마을로',754,946,'','gate')
-    wildGroups[z].forEach((id,i)=>add('wild',names[id],...positions[z][i],art(id),'wild',id))
-    add('coach','도전자',...rivals[z],person([0,1,16,10,12][z]),'npc')
-    if(z===2)add('cave','수정 동굴',223,308,'','gate')
+  if(s.pixel!==1){s.pixel=1;s.room=null;[s.x,s.y]=hubs[s.zone];s.x++}
+  const building=outdoors.spots.find(v=>v.kind==='door'&&v.z===s.zone&&v.key===s.room)
+  map=building?roomMap(building):outdoors
+  if(!map.at(s.x,s.y)?.walk){
+    s.room=null;map=outdoors;[s.x,s.y]=hubs[s.zone];s.x++
   }
-  if(!s.loot.includes(z))add('chest','보물상자',...chestPlaces[z],'<span class="treasure" style="background-image:url('+media.chest+')"></span>','chest')
-  $('things').innerHTML=spots.map((v,i)=>'<button aria-label="'+v.label+'" class="spot '+v.cls+'" data-spot="'+i+'" style="left:'+v.x+'px;top:'+v.y+'px">'+v.html+
-    (v.cls==='npc'?'<b>!</b>':v.html?'':'<span>'+v.label+'</span>')+'</button>').join('')
-  paint($('things'))
-  hud();render(0,false)
+  spots=map.spots.filter(v=>v.kind!=='chest'||!s.loot.includes(v.z))
+  hud()
+  const side=[delta[3],delta[2],delta[0],delta[1]].find(([x,y])=>map.at(s.x+x,s.y+y)?.walk)||[0,1]
+  pet={x:s.x+side[0],y:s.y+side[1]}
+  size();updateTalk();render(performance.now());syncTrack()
+}
+function available(v){
+  return v.kind!=='road'||v.z===s.zone
+}
+const distance=(x,y,v)=>Math.abs(v.x-x)+Math.abs(v.y-y)
+function updateTalk(){
+  nearest=s.lead===null?null:spots.filter(v=>available(v)&&distance(s.x,s.y,v)<=1).sort((a,b)=>distance(s.x,s.y,a)-distance(s.x,s.y,b))[0]
+  $('talk').hidden=!nearest
+  if(nearest)$('talk').textContent=nearest.label+' ▶'
+}
+// Shortest walkable path, avoiding buildings, river banks, fences and characters.
+function plan(x,y,goal=null){
+  const {W,all}=map,start=s.y*W+s.x,seen=new Int32Array(all.length).fill(-1),queue=[start]
+  let best=start,cost=Infinity
+  seen[start]=start
+  for(let i=0;i<queue.length;i++){
+    const n=queue[i],cell=all[n],c=(cell.x-x)**2+(cell.y-y)**2
+    if(c<cost){best=n;cost=c}
+    if(!c||goal&&!map.at(x,y)?.walk&&c===1)break
+    for(let k of [n+1,n-1,n+W,n-W]){
+      if(seen[k]!==-1||!all[k]?.walk||Math.abs(all[k].x-cell.x)>1)continue
+      seen[k]=n;queue.push(k)
+    }
+  }
+  const list=[]
+  for(let i=best;i!==start;i=seen[i])list.unshift(all[i])
+  return {list,cost}
+}
+function route(x,y,v=null){
+  if(battle||popup.open||s.lead===null)return
+  stop()
+  const {list,cost}=plan(x,y,v)
+  if(v&&cost>1)return toast('길이 막혀 있어.')
+  path=list;dest=v
+  if(!path.length){dest=null;if(v)interact(v);else if(nearest&&x===s.x&&y===s.y)interact(nearest)}
+}
+function changeMap(){
+  dir=0;encounterSteps=0;build();persist()
+  animate(view,[{opacity:0},{opacity:1}],240)
 }
 function travel(z){
   goBack();fx('open')
-  s.zone=z;s.x=z?752:810;s.y=z?802:551
-  dir=0;persist();build()
-  animate($('land'),[{opacity:.2},{opacity:1}])
-  toast(areas[z]+(z?' · 도형몬이나 체육관을 눌러 봐!':''))
+  s.zone=z;s.room=null
+  const [x,y]=hubs[z];s.x=x+(z===0?1:0);s.y=y+(z?5:0)
+  changeMap();toast(areas[z])
+}
+function enterRoom(v){
+  s.room=v.key;s.zone=v.z;s.x=9;s.y=11
+  fx('open');changeMap();dir=1
+}
+function exitRoom(){
+  const v=map.room
+  s.room=null;s.x=v.x;s.y=v.y+1
+  fx('open');changeMap()
 }
 function interact(v){
   if(!v||battle||s.lead===null)return
-  fx('select')
-  if(v.key==='gate')return atlas()
-  if(v.key==='homeward')return travel(0)
-  if(v.key==='home')return box('우리 집',face(6)+'<p>오늘도 함께 모험한 친구들과 푹 쉬자!</p>'+btn('record','배지 보기')+' '+primary('recover','쉬어 가기'))
+  stop();fx('select')
+  if(v.kind==='door')return enterRoom(v)
+  if(v.key==='exit')return exitRoom()
+  if(v.key==='road')return
+  if(v.key==='leader')return challenge(v.n)
+  if(v.key==='store')return bag(true)
+  if(v.key==='guide')return directory()
   if(v.key==='chest'){
-    if(s.loot.includes(s.zone))return
-    s.loot.push(s.zone);s.coins+=30;s.candy++;s.juice++
+    if(s.loot.includes(v.z))return
+    s.loot.push(v.z);s.coins+=30;s.candy++;s.juice++
     persist();build();fx('confirmation')
-    return box('보물상자를 열었어!','<div class="treasure found" style="background-image:url('+media.chest+')"></div><p>별사탕과 열매 주스 1개씩, 30코인을 얻었어.</p>'+primary('bag','가방 확인'))
+    box('보물상자를 열었어!','<canvas id="prizeBox" width="21" height="16"></canvas><p>별사탕과 열매 주스 1개씩, 30코인을 얻었어.</p>'+primary('bag','가방 확인'))
+    return PX.treasure(PX.pen($('prizeBox')),10,14)
   }
-  if(v.key==='wild')return startFight('wild',v.value)
-  if(v.key==='gym')return challenge(v.value)
-  if(v.key==='coach'||v.key==='cave'){
-    const cave=v.key==='cave'
-    return box(cave?'수정 동굴의 수호자':'친선 대결',face(cave?12:[15,1,16,10,12][s.zone])+'<p>'+(cave?'동굴 속 진화한 도형몬 두 마리와 대결해 볼래?':'같이 훈련하자! 대결에서 이기면 경험치와 코인을 줄게.')+'</p>'+btn('close','나중에')+' '+primary(cave?'cave':'coach','대결 시작'))
+  if(v.key==='wild')return encounter(v.n)
+  if(v.key==='coach'||v.key==='boss'){
+    const cave=v.key==='boss'
+    return box(cave?'수정 동굴의 수호자':'친선 대결',face(v.person||v.n)+'<p>'+(cave?'동굴 속 진화한 도형몬 두 마리와 대결해 볼래?':'같이 훈련하자! 대결에서 이기면 경험치와 코인을 줄게.')+'</p>'+btn('close','나중에')+' '+primary(cave?'cave':'coach','대결 시작'))
   }
   acts[v.key]?.()
 }
 function directory(){
   if(s.lead===null)return
-  box(areas[s.zone],'<p class="note">원하는 곳을 누르면 걸어서 찾아가.</p>'+spots.map((v,i)=>btn('seek:'+i,(v.key==='wild'?art(v.value):'')+'<span>'+v.label+'</span>›','row')).join('')+primary('atlas','다른 지역으로'))
+  box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,(v.key==='wild'?art(v.n):'')+'<span>'+v.label+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
 }
-function render(t,moving){
-  const w=innerWidth,h=innerHeight
-  zoomX=Math.max(.64,w/1536,h/1180)
-  zoomY=Math.max(.60,h/1024,Math.min(zoomX*.84,h/830))
-  ox=clamp(w/2-s.x*zoomX,w-1536*zoomX,0)
-  oy=clamp(h*.52-s.y*zoomY,h-1024*zoomY,0)
-  const first=s.lead===null
-  if(first&&w<760)ox=clamp(w/2-752*zoomX,w-1536*zoomX,0)
-  $('land').style.transform='translate('+Math.round(ox)+'px,'+Math.round(oy)+'px) scale('+zoomX+','+zoomY+')'
-  locate($('hero'),s.x,s.y)
-  $('hero').firstChild.style.backgroundPosition=(-dir*100)+'% '+(moving?-Math.floor(t/145)%4*100:0)+'%'
-  const d=dist(petX,petY)
-  if(d>94){petX=s.x+(petX-s.x)*94/d;petY=s.y+(petY-s.y)*94/d}
-  locate($('buddy'),petX,petY)
-  nearest=first?null:spots.filter(v=>dist(v.x,v.y)<94).sort((a,b)=>dist(a.x,a.y)-dist(b.x,b.y))[0]
-  $('talk').hidden=!nearest
-  if(nearest)$('talk').textContent=nearest.label+' ▶'
+function atlas(){
+  box('탐험 지도','<p class="note">마을 북쪽은 초원, 서쪽은 호수, 동쪽은 산길이야.<br>초원 북쪽 길은 수정 봉우리로 이어져.</p>'+areas.map((p,i)=>btn('travel:'+i,'<canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?gyms[i-1].type+' · 권장 Lv.'+gyms[i-1].lv:'회복소 · 상점 · 별빛 리그')+'</small></span><em>'+(s.zone===i?'현재':s.won.includes(i-1)?'★ 이동':'이동')+'</em>','row zone')).join(''))
+  popup.querySelectorAll('canvas').forEach((c,i)=>{
+    let [x,y]=hubs[i];const {ctx}=PX.pen(c)
+    ctx.drawImage(outdoors.canvas,x*16-85,y*16-106,188,118,0,0,94,59)
+  })
 }
-let tick=0,wasMoving=false
-function frame(now){
-  requestAnimationFrame(frame)
-  const seconds=Math.min(.06,(now-tick)/1000);tick=now
-  if(battle||popup.open||s.lead===null)return
-  const dx=Number(keys.has('right'))-Number(keys.has('left')),dy=Number(keys.has('down'))-Number(keys.has('up'))
-  const speed=seconds*375
-  const moving=!!(dx||dy||path.length)
-  if(dx||dy){
-    const f=speed/Math.hypot(dx,dy)
-    if(allowed(s.x+f*dx,s.y))s.x+=f*dx
-    if(allowed(s.x,s.y+f*dy))s.y+=f*dy
-    dir=dx?dx>0?3:2:dy>0?0:1
-  }else if(path.length){
-    let d=speed
-    while(path.length&&d>0){
-      const [x,y]=path[0],r=dist(x,y)
-      dir=Math.abs(x-s.x)>Math.abs(y-s.y)?x>s.x?3:2:y>s.y?0:1
-      if(r<=d){s.x=x;s.y=y;path.shift();d-=r}
-      else{s.x+=(x-s.x)*d/r;s.y+=(y-s.y)*d/r;d=0}
+function encounter(id){
+  encounterSteps=0
+  fx('rustle')
+  startFight('wild',id)
+  animate($('game'),[{opacity:.3},{opacity:1}],260)
+}
+function faceDir(x,y){return x<s.x?2:x>s.x?3:y<s.y?1:0}
+function move(now){
+  let next
+  if(keys.size){
+    const d=Array.from(keys).pop(),[x,y]=delta[d]
+    dir=d;drawAgain=true
+    next=map.at(s.x+x,s.y+y)
+    if(!next?.walk){
+      const entrance=spots.find(v=>v.kind==='door'&&d===1&&v.x===s.x&&v.y===s.y-1)
+      if(entrance)enterRoom(entrance)
+      return
     }
-    if(!path.length){
-      $('target').hidden=true
-      const v=dest;dest=null;persist();render(now,false)
-      if(v)interact(v)
-      wasMoving=false;return
+  }else if(path.length)next=path.shift()
+  else return
+  dir=faceDir(next.x,next.y)
+  step={x:next.x,y:next.y,start:now,ms:keys.size?152:120}
+}
+function arrive(){
+  const prior={x:s.x,y:s.y}
+  s.x=step.x;s.y=step.y;pet=prior;step=null;drawAgain=true
+  const cell=map.at(s.x,s.y)
+  if(cell.z!==s.zone){
+    s.zone=cell.z;hud();syncTrack();toast(areas[s.zone]);fx('open');encounterSteps=0
+  }
+  updateTalk();persist()
+  if(map.room&&s.y===13&&s.x===9)return exitRoom()
+  if(dest&&!path.length){
+    const v=dest;dest=null
+    if(v.kind!=='road'){dir=faceDir(v.x,v.y);return interact(v)}
+  }
+  if(nearest?.kind==='wild'&&distance(s.x,s.y,nearest)===0&&!dest)return encounter(nearest.n)
+  if(cell.tile==='tall'&&!dest&&s.zone){
+    encounterSteps++
+    if(encounterSteps>=3&&(Math.random()<.26||encounterSteps>=7)){
+      const pack=wildGroups[s.zone],unknown=pack.filter(i=>!own(i))
+      return encounter(shuffled(unknown.length?unknown:pack)[0])
     }
   }
-  if(moving||wasMoving){render(now,moving);if(!moving)persist()}
-  wasMoving=moving
 }
-$('world').onclick=e=>{
-  if(s.lead===null||e.target.closest('#dock,.hud,#goal,#starter'))return
-  const item=e.target.closest('.spot')
-  if(item){
-    const v=spots[+item.dataset.spot]
-    route(v.x,v.y,v)
-  }else route((e.clientX-ox)/zoomX,(e.clientY-oy)/zoomY)
+function render(now){
+  const {ctx,r,dot,box}=brush,w=view.width,h=view.height
+  const time=reduce?0:now,cycle=Math.floor(time/180)
+  const f=step?Math.min(1,(now-step.start)/step.ms):0
+  const ax=Math.round(16*(s.x+(step?f*(step.x-s.x):0)))+8,ay=Math.round(16*(s.y+(step?f*(step.y-s.y):0)))+14
+  const first=s.lead===null
+  camX=Math.round(map.room?152-w/2:ax-w/2-(first?16:0))
+  camY=Math.round(map.room?120-h/2:ay-h*(first?.54:.55))
+  r(0,0,w,h,'#202336')
+  ctx.save();ctx.translate(-camX,-camY)
+  if(!map.room){
+    const mw=map.canvas.width,mh=map.canvas.height
+    if(camX<0||camY<0||camX+w>mw||camY+h>mh){
+      const ox=camX<0?0:mw-64,oy=camY<0?0:mh-64
+      for(let i=Math.floor(camX/64)*64;i<camX+w;i+=64)for(let j=Math.floor(camY/64)*64;j<camY+h;j+=64){
+        if(i>=0&&j>=0&&i+64<mw&&j+64<mh)continue
+        ctx.drawImage(map.canvas,i<0||i+64>=mw?ox:i,j<0||j+64>=mh?oy:j,64,64,i,j,64,64)
+      }
+    }
+  }
+  ctx.drawImage(map.canvas,0,0)
+  const visible=(x,y)=>x>camX-42&&x<camX+w+42&&y>camY-42&&y<camY+h+42
+  for(let [x,y,delay] of map.foam)if(visible(x,y)){
+    let n=(cycle+delay)%12
+    if(n<8){r(x-n%4,y,3+n%4,1,'#c0fafa');r(x+4,y+1,2,1,'#77e5f7')}
+    if(n===1)r(x+1,y-2,1,5,'#f5ffff')
+  }
+  for(let [x,y] of map.smoke)if(visible(x,y))for(let i=0;i<3;i++){
+    const t=(time/135+i*10)%30
+    ctx.globalAlpha=.75-t/40
+    dot(x+Math.floor(t/6)+Math.round(Math.sin(t/3)),y-Math.floor(t),1+Math.floor(t/8),2+Math.floor(t/12),'#fffbdf')
+  }
+  ctx.globalAlpha=1
+  if(!map.room){
+    for(const [a,b,c] of [[44,66,'#ffd22e'],[55,77,'#fd8dbe'],[46,42,'#85e6ff'],[49,49,'#ff9f56'],[19,79,'#ff88b2'],[86,82,'#fcde43']]){
+      const t=time/1200+a,x=16*a+Math.round(19*Math.cos(t)),y=16*b+Math.round(8*Math.sin(t*2))
+      if(!visible(x,y))continue
+      const open=(cycle+a)%2
+      for(const k of [-1,1]){
+        dot(x+k*(open?2:1),y-2,open?2:1,2,'#603857')
+        dot(x+k*(open?2:1),y-2,open,1,c)
+        r(x+k,y,1,1,'#fffbd0')
+      }
+      r(x,y-2,1,4,'#463051')
+    }
+  }
+  if(!first&&path.length){
+    const last=path[path.length-1],x=last.x*16+8,y=last.y*16+8
+    for(let j of [-1,1])for(let k of [-1,1]){
+      r(x+j*6,y+k*6,2,2,'#fffadd');r(x+j*5,y+k*6,1,1,'#fffadd');r(x+j*6,y+k*5,1,1,'#fffadd')
+    }
+  }
+  const people=[]
+  function draw(x,y,img,sz=0,alert=false){
+    dot(x,y-1,sz?7:9,3,'#203d4460')
+    if(sz)ctx.drawImage(img,x-11,y-sz-20,22,22)
+    else ctx.drawImage(img,x-13,y-30)
+    if(alert){
+      let j=y-46+cycle%2
+      box(x-5,j,11,13,'#ffffec');r(x-2,j+12,4,2,'#252437');r(x-1,j+12,2,1,'white')
+      r(x-1,j+2,3,5,'#e44934');r(x,j+7,1,1,'#e44934');r(x-1,j+9,3,2,'#e44934')
+    }
+  }
+  for(const v of spots){
+    let x=v.x*16+8,y=v.y*16+14
+    if(!visible(x,y))continue
+    if(v.kind==='chest')PX.treasure(brush,x,y)
+    if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&(v.key==='coach'||v.key==='leader'||v.key==='boss')])
+    if(v.kind==='wild')people.push([x,y,mini(v.n),3+Math.abs(2-((cycle+v.x)%4))])
+    if(v.kind==='exit'){
+      r(x-1,y-7,3,5,'#fff7ac');for(let j=0;j<4;j++)r(x-3+j,y-3+j,7-j*2,1,'#fff7ac')
+    }
+  }
+  if(!first){
+    let x=Math.round(16*(pet.x+(s.x-pet.x)*f))+8,y=Math.round(16*(pet.y+(s.y-pet.y)*f))+14
+    if(Math.abs(x-ax)<12&&y<ay)y-=9
+    people.push([x,y,mini(s.lead,level(s.lead)),1+cycle%2])
+  }
+  const walk=step&&f>.12&&f<.85?(s.x+s.y)%2?1:3:0
+  people.push([ax,ay,playerFrame(6,dir,walk,cycle%21===19)])
+  for(const [x,y,img,sz,alert] of people.sort((a,b)=>a[1]-b[1])){
+    draw(x,y,img,sz,alert)
+    const cell=map.at(Math.floor(x/16),Math.floor(y/16))
+    if(cell?.tile==='tall'){
+      const c=PX.leaves[cell.z]
+      for(let a=-7;a<=7;a+=3){
+        const height=3+((a+cycle)%3)
+        r(x+a,y-height,2,height,c[2]);r(x+a,y-height,1,2,c[4])
+      }
+    }
+  }
+  if(!map.room&&!reduce){
+    for(let i=0;i<18;i++){
+      let x=Math.floor((time/97+i*127)%(w+48))-20,y=Math.floor((time/136+i*77+Math.sin(time/730+i)*7)%(h+32))-13
+      if(i%3===0){r(camX+x,camY+y,2,2,'#fff99dc2');r(camX+x-1,camY+y+1,1,1,'#fff9dc')}
+      else if((cycle+i)%4<2){r(camX+x,camY+y,2,1,'#fffde5ac')}
+    }
+  }
+  ctx.restore()
 }
-const directions={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'}
+function frame(now){
+  requestAnimationFrame(frame)
+  if(battle||popup.open)return
+  if(s.lead!==null){
+    if(step&&now-step.start>=step.ms)arrive()
+    if(!step&&!battle&&!popup.open)move(now)
+  }
+  if(step||drawAgain||now-lastPaint>120){render(now);lastPaint=now;drawAgain=false}
+}
+view.onclick=e=>{
+  if(s.lead===null||popup.open||battle)return
+  const X=e.clientX*view.width/innerWidth+camX,Y=e.clientY*view.height/innerHeight+camY
+  const x=Math.floor(X/16),y=Math.floor(Y/16)
+  const hit=spots.filter(v=>{
+    if(!available(v)||v.kind==='road')return false
+    const dx=Math.abs(v.x*16+8-X),dy=v.y*16+14-Y
+    return dx<=(v.kind==='door'?41:13)&&dy>=-2&&dy<=(v.kind==='door'?66:v.kind==='npc'?33:21)
+  }).sort((a,b)=>b.y-a.y)[0]
+  if(hit)route(hit.x,hit.y,hit)
+  else if(map.at(x,y)&&x>=0&&x<map.W)route(x,y)
+}
+const directions={ArrowUp:1,ArrowDown:0,ArrowLeft:2,ArrowRight:3,KeyW:1,KeyS:0,KeyA:2,KeyD:3}
 document.addEventListener('keydown',e=>{
   if(popup.open||e.altKey||e.ctrlKey||e.metaKey)return
   if(battle){
     if(!e.repeat&&/^[1-4]$/.test(e.key))answer(+e.key-1)
     return
   }
-  if(s.lead===null)return
-  if(directions[e.code]){
-    e.preventDefault();path=[];dest=null;$('target').hidden=true;keys.add(directions[e.code])
-  }else if(e.code==='Space'||e.code==='KeyE'){
-    e.preventDefault()
-    if(!e.repeat&&nearest){stop();interact(nearest)}
+  if(s.lead===null){
+    if(!e.repeat&&/^[1-3]$/.test(e.key))acts.pick([0,4,8][+e.key-1])
+    return
   }
+  if(e.code in directions){
+    e.preventDefault();path=[];dest=null;keys.add(directions[e.code])
+  }else if(['Space','KeyE','KeyZ'].includes(e.code)){
+    e.preventDefault()
+    if(!e.repeat&&nearest)interact(nearest)
+  }else if(e.code==='KeyM')atlas()
 })
 document.addEventListener('keyup',e=>keys.delete(directions[e.code]))
-window.addEventListener('blur',()=>keys.clear())
-window.addEventListener('resize',()=>render(0,false))
-$('talk').onclick=()=>{stop();interact(nearest)}
+window.addEventListener('blur',stop)
+window.addEventListener('resize',()=>{size();if(battle)battleScene()})
+$('talk').onclick=()=>interact(nearest)
 $('place').onclick=directory
 $('goal').onclick=quest
 $('atlas').onclick=atlas
@@ -208,7 +333,7 @@ const acts={
   choose(id){
     if(s.lead!==null)return
     recruit(id);persist();goBack();build();fx('power-up')
-    toast('위쪽 탐험길 또는 지도 버튼을 눌러 봐!')
+    toast('북쪽 길을 따라 새싹 초원으로 가 보자!')
   },
   seek(i){const v=spots[i];goBack();route(v.x,v.y,v)},
   claim(i){if(s.quests.includes(i))return;s.quests.push(i);s.coins+=30;s.candy++;persist();hud();fx('confirmation');quest()},
@@ -221,7 +346,7 @@ const acts={
   travel,coach:()=>startFight('coach'),cave:()=>startFight('cave'),gym:i=>startFight('gym',i),
   music(){music=!music;save('music',music);syncTrack();settings()},
   sound(){sound=!sound;save('sound',sound);settings()},
-  credits(){notice('제작 정보','캐릭터 · 보물상자 · 음악 · 일부 전투 배경<br>Pixel-boy / Sparklin Labs (CC0)<br><br>인터페이스 효과음 · Kenney (CC0)<br>글꼴 · 배달의민족 주아체 (OFL)<br>도형몬 · 직접 그린 픽셀 캐릭터<br>지역 지도와 야외 전투 배경 · AI 생성')},
+  credits(){notice('제작 정보','도형몬 · 별빛 리그의 모험<br>지도와 캐릭터는 픽셀로 직접 그렸어.<br>음악과 효과음은 게임 안에서 연주해.<br><br>글꼴 · 갈무리11 Bold (이민서, OFL 1.1)')},
   reset(){box('새 모험을 시작할까?','<p>현재 기기의 도감, 배지, 성장 기록이 모두 사라져. 되돌릴 수 없어.</p>'+btn('erase','기록 지우기')+' '+primary('close','취소'))},
   erase(){s=fresh();save('dex',[]);persist();goBack();build()}
 }
