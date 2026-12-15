@@ -120,7 +120,11 @@ function plan(x,y,goal=null){
 }
 function route(x,y,v=null){
   if(battle||popup.open||s.lead===null)return
-  if(map===outdoors&&map.at(x,y)&&map.at(x,y).z!==s.zone)return travel(map.at(x,y).z)
+  if(map===outdoors&&map.at(x,y)&&map.at(x,y).z!==s.zone){
+    const gate=spots.find(v=>v.kind==='road'&&v.z===s.zone&&v.n===map.at(x,y).z)
+    if(gate)route(gate.x,gate.y)
+    return
+  }
   stop()
   const {list,cost}=plan(x,y,v)
   if(v&&cost>1)return toast('길이 막혀 있어.')
@@ -131,22 +135,22 @@ function changeMap(){
   dir=0;encounterSteps=0;build();persist()
   animate(view,[{opacity:0},{opacity:1}],240)
 }
-function travel(z){
-  if(!hasPass(z))return passInfo(z)
-  s.pass=null
+function returnAfterLoss(){
+  s.returning=false;s.pass=null;s.trail=null;s.zone=0;s.room=null
   goBack();fx('open')
-  s.trail=null;s.zone=z;s.room=null
-  const [x,y]=hubs[z];s.x=x+(z===0?1:0);s.y=y+(z?5:0)
-  changeMap();toast(areas[z])
+  s.x=hubs[0][0]+1;s.y=hubs[0][1]
+  changeMap()
 }
-function enterRoom(v){
-  if(v.key==='star'&&!hasPass(5))return passInfo(5)
+function enterRoom(v,fromPass=false){
+  if(v.key==='star'&&!fromPass)return beginPass(5)
   s.room=v.key;s.zone=v.z;s.x=9;s.y=11
   fx('door');changeMap();dir=1
 }
 function exitRoom(){
   const v=map.room
-  s.room=null;s.x=v.x;s.y=v.y+1
+  s.room=null
+  if(v.key==='star')return beginPass(5,true)
+  s.x=v.x;s.y=v.y+1
   fx('door');changeMap()
 }
 function interact(v){
@@ -156,7 +160,7 @@ function interact(v){
   if(v.kind==='door')return enterRoom(v)
   if(v.key==='trail')return openTrail(v.z)
   if(v.key==='exit')return exitRoom()
-  if(v.key==='road')return travel(v.n)
+  if(v.key==='road')return roadBetween(v.n)
   if(v.key==='leader')return challenge(v.n)
   if(v.key==='store')return bag(true)
   if(v.key==='guide'){
@@ -181,14 +185,13 @@ function spotName(v){
 }
 function directory(){
   if(map.trail)return trailMenu()
-  if(map.pass)return box(map.label,'<p>북쪽 끝의 보석 문으로 가자. '+fieldMoves[s.pass-1]+' · '+progressOf(s.pass)+'/2</p>'+primary('followRoad','다음 지점까지 걷기')+' '+btn('travel:'+s.zone,'출발지로 돌아가기'))
+  if(map.pass)return box(map.label,'<p>길을 따라 걸어갈 방향을 골라 봐.<br>'+fieldMoves[s.pass-1]+' · '+progressOf(s.pass)+'/2</p>'+primary('followRoad:0','북쪽 · '+passGoal(s.pass)+' 방면')+' '+btn('followRoad:1','남쪽 · '+areas[s.zone]+' 방면'))
   if(s.lead===null)return
   box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,(v.key==='wild'?art(v.n):'')+'<span>'+spotName(v)+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
 }
 function atlas(){
-  box('탐험 지도','<p class="note">새 길은 직접 걸어서 열자. 개통한 지역은 바로 이동할 수 있어.</p>'+areas.map((p,i)=>btn('travel:'+i,'<canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?passHint(i):'회복소 · 상점 · 별빛 리그')+'</small></span><em>'+(!s.pass&&!s.trail&&s.zone===i?'현재':hasPass(i)?'이동':knowsMove(i)?'출발':'잠김')+'</em>','row zone')).join('')+
-    btn('league','<span>별빛 리그<small>'+passHint(5)+'</small></span>›','row')+
-    '<h3>연결 도로</h3>'+[1,2,3,4,5].map(n=>btn('roadInfo:'+n,'<span>'+passNames[n]+'<small>'+areas[passHome[n]]+' → '+passGoal(n)+'</small></span>›','row')).join('')+trailList())
+  box('탐험 지도','<p class="note">현재 위치 · '+(map.label||areas[s.zone])+'<br>각 지역 입구에서 연결 도로를 따라 걸어가자.</p>'+areas.map((p,i)=>'<div class="row zone mapNote"><canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?passDirections[i]+' · '+passNames[i]+'<br>'+passHint(i):'회복소 · 상점 · 별빛 리그')+'</small></span></div>').join('')+
+    '<div class="row mapNote"><span>별빛 리그<small>'+passDirections[5]+' · '+passNames[5]+'<br>'+passHint(5)+'</small></span></div>'+trailList())
   popup.querySelectorAll('canvas').forEach((c,i)=>{
     let [x,y]=hubs[i];const {ctx}=PX.pen(c)
     ctx.drawImage(outdoors.canvas,x*16-85,y*16-106,188,118,0,0,94,59)
@@ -209,7 +212,7 @@ function move(now){
     dir=d;drawAgain=true
     next=map.at(s.x+x,s.y+y)
     if(map===outdoors&&next?.walk&&next.z!==s.zone){
-      stop();return travel(next.z)
+      stop();return roadBetween(next.z)
     }
     if(!next?.walk){
       const barrier=spots.find(v=>v.kind==='lock'&&v.x===s.x+x&&v.y===s.y+y)
@@ -236,7 +239,7 @@ function arrive(){
   const cell=map.at(s.x,s.y)
   stepSound(cell.tile,(s.x+s.y)%2)
   if(map.trail)return trailArrival(cell)
-  if(map===outdoors&&cell.z!==s.zone){s.x=prior.x;s.y=prior.y;return travel(cell.z)}
+  if(map===outdoors&&cell.z!==s.zone){s.x=prior.x;s.y=prior.y;return roadBetween(cell.z)}
   updateTalk();persist()
   if(map.pass&&nearest&&distance(s.x,s.y,nearest)===0&&['finish','exit'].includes(nearest.kind))return interact(nearest)
   if(map.room&&s.y===13&&s.x===9)return exitRoom()
@@ -421,10 +424,9 @@ $('party').onclick=team
 $('bag').onclick=()=>bag()
 $('settings').onclick=settings
 const acts={
-  followRoad(){goBack();nextPassStop()},roadInfo:passInfo,depart:beginPass,solvePass,
-  league(){if(!hasPass(5))return passInfo(5);travel(0);enterRoom(outdoors.spots.find(v=>v.key==='star'))},
-  trail:z=>s.trail&&s.zone===z?trailMenu():openTrail(z),retryTrail:()=>openTrail(s.zone,s.trail.floor),
-  routes:()=>box('보석을 찾아서',trailList()),leaveTrail,chop,undoPush,
+  followRoad:i=>walkPass(i===1),roadInfo:passInfo,solvePass,
+  retryTrail:()=>openTrail(s.zone,s.trail.floor),
+  leaveTrail(){if(map.trail&&map.at(s.x,s.y).ch==='S')leaveTrail()},chop,undoPush,
   stamps:trainerLog,track:findTrainer,accept:acceptJob,complete:completeJob,visit:findResident,safe:()=>openSafe(),keyhole,fish:fishing,pull,book:skillBook,equip,
   close:goBack,team,inspect,record,quest,atlas,bag:()=>bag(),recover,shop:()=>bag(true),buy,use,
   pick(id){
@@ -443,7 +445,7 @@ const acts={
     if(battle)moves()
     else{persist();hud();follower()}
   },
-  travel,coach:()=>startFight('coach'),cave:()=>startFight('cave'),gym:i=>startFight('gym',i),
+  coach:()=>startFight('coach'),cave:()=>startFight('cave'),gym:i=>startFight('gym',i),
   music(){music=!music;save('music',music);syncTrack();settings()},
   sound(){toggleEffects();settings()},
   credits(){notice('제작 정보','도형몬 · 별빛 리그의 모험<br>지도와 캐릭터는 픽셀로 직접 그렸어.<br>음악과 효과음은 게임 안에서 연주해.<br><br>글꼴 · 갈무리11 Bold (이민서, OFL 1.1)')},

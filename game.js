@@ -127,7 +127,7 @@ function team(){
     '<p class="note">'+(battle?'숫자는 상대에게 주는 도형 기술의 피해 배율이야. 교체는 턴을 쓰지 않아.':'도형몬을 눌러 선두를 바꾸거나 성장 기록을 확인해.')+'</p>')
 }
 function dex(){
-  box('도형몬 도감　'+ids().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'travel:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:places[i]+' 가기'),'tile'+(own(id)?'':' locked'))).join('')+'</div>').join(''))
+  box('도형몬 도감　'+ids().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:places[i]+' · 서식지'),'tile'+(own(id)?'':' locked'))).join('')+'</div>').join(''))
 }
 function inspect(id){
   const m=shapes[id],l=level(id),st=stage(l)
@@ -188,7 +188,7 @@ function use(i){
 function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,'확인'))}
 function record(){
   box(s.won.includes(4)?'별빛 리그 챔피언':'나의 배지　'+badges()+'/4',gyms.map((g,i)=>
-    btn(i===4?'league':'travel:'+(i+1),'<div class="'+(s.won.includes(i)?'':'dim')+'">'+medal(i)+'</div><span>'+g.badge+(i<4?' 배지':'')+'<small>'+g.name+' · '+(i===4?'마을 천문대':areas[i+1]+' · '+fieldMoves[i+1])+'</small></span><em>'+(s.won.includes(i)?'획득':'이동')+'</em>','row')).join('')+
+    btn('roadInfo:'+(i+1),'<div class="'+(s.won.includes(i)?'':'dim')+'">'+medal(i)+'</div><span>'+g.badge+(i<4?' 배지':'')+'<small>'+g.name+' · '+(i===4?'마을 천문대':areas[i+1]+' · '+fieldMoves[i+1])+'</small></span><em>'+(s.won.includes(i)?'획득':'위치')+'</em>','row')).join('')+
     '<p>대결 '+s.wins+'승　정답 '+s.correct+'개　도감 '+ids().length+'/10</p>'+btn('quest','모험 일지'))
 }
 function quest(){

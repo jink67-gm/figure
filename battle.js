@@ -323,13 +323,13 @@ function finish(outcome){
   battle=null;syncTrack()
   $('game').hidden=true;$('world').hidden=false
   if(outcome==='lost'){
-    travel(0);ids().forEach(i=>own(i).hp=maxHP(i));hud();persist()
+    returnAfterLoss();ids().forEach(i=>own(i).hp=maxHP(i));hud();persist()
     return notice('다음에 다시 도전하자!','별빛 마을에서 모두 회복했어. 배지와 친구들은 그대로야.')
   }
   if(outcome==='quit'){
     if(!own(s.lead).hp){
       s.lead=ids().find(j=>own(j).hp>0)??s.lead
-      if(!own(s.lead).hp){travel(0);recover();return}
+      if(!own(s.lead).hp){returnAfterLoss();recover();return}
     }
     persist();build();return
   }

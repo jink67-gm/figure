@@ -22,21 +22,45 @@ function passHint(n){
   if(!knowsMove(n))return gyms[n-2].name+' 관장에게 '+fieldMoves[n-1]+' 배우기'
   return passNames[n]+' · '+progressOf(n)+'/2'
 }
+const passDirections=['별빛 마을','별빛 마을 북쪽','별빛 마을 동쪽','별빛 마을 서쪽','새싹 초원 북쪽','별빛 마을 천문대']
 function passInfo(n){
-  const ready=knowsMove(n),i=n===5&&!ready?gyms.findIndex((g,j)=>j<4&&!s.won.includes(j)):n-2
-  box(passNames[n],(ready?'':face(gyms[i].face))+
-    '<p>'+areas[passHome[n]]+' → '+passGoal(n)+'</p><p>'+
-    (ready&&progressOf(n)===2?'장애물을 모두 해결했어! 북쪽 보석 문까지 길을 따라 걸어가자.':ready?'표지판을 따라 북쪽으로 가자. 두 곳에서 <em>'+fieldMoves[n-1]+'</em> 기술로 길을 열어야 해. 갈림길에는 보물도 있어.':n===5?'네 관장의 배지와 루나의 별빛 다리가 필요해. '+gyms[i].name+' 관장에게 도전하자!':areas[n-1]+'의 '+gyms[i].name+' 관장을 이겨야 <em>'+fieldMoves[n-1]+'</em> 기술을 배울 수 있어.')+'</p>'+
-    (ready?primary('depart:'+n,s.pass===n?'계속 걷기':hasPass(n)&&progressOf(n)===2?'개통한 길 다시 걷기':progressOf(n)?'마지막 통과 지점에서 출발':'출발하기'):primary('travel:'+(i+1),areas[i+1]+' 가기'))+' '+btn('close','닫기'))
+  const info=n?passDirections[n]+' → '+passNames[n]+' → '+passGoal(n):'새싹 초원 남쪽, 노을 산길 서쪽, 달빛 호수 동쪽에서 별빛 마을로 돌아갈 수 있어.'
+  box(passGoal(n),'<p>'+info+'</p>'+(n?'<p>'+passHint(n)+'</p>':'')+primary('close','확인'))
 }
-function beginPass(n){
-  if(!knowsMove(n))return passInfo(n)
+function roadBetween(z){
+  const gate=spots.find(v=>v.kind==='road'&&v.z===s.zone&&v.n===z)
+  if(gate)beginPass(Math.max(z,s.zone),z<s.zone)
+}
+function beginPass(n,back=false){
+  if(!back&&!knowsMove(n)&&!hasPass(n))return passInfo(n)
+  if(back&&!hasPass(n))return
   goBack()
-  if(s.pass===n)return
-  s.pass=n;s.zone=passHome[n];s.room=null;s.trail=null
+  s.pass=n;s.returning=back;s.zone=passHome[n];s.room=null;s.trail=null
+  if(hasPass(n))s.crossings[n]=2
   const points=passPoints(n)
-  const [x,y]=points[hasPass(n)&&progressOf(n)===2?0:[0,5,9][progressOf(n)]]
-  s.x=x;s.y=y;changeMap();dir=1;toast(passNames[n]+' · 북쪽으로 가자!')
+  const [x,y]=back?points.at(-1):points[0]
+  s.x=x;s.y=y+(back?2:0);changeMap();dir=back?0:1
+  toast(passNames[n]+(back?' · 남쪽으로 돌아가자!':' · 북쪽으로 가자!'))
+}
+function endPass(back){
+  const n=s.pass,home=passHome[n]
+  s.pass=null;s.returning=false
+  if(n===5){
+    const door=outdoors.spots.find(v=>v.key==='star')
+    if(!back)return enterRoom(door,true)
+    s.x=door.x;s.y=door.y+1
+  }else{
+    s.zone=back?home:n
+    const gate=outdoors.spots.find(v=>v.kind==='road'&&v.z===s.zone&&v.n===(back?n:home))
+    const [cx,cy]=hubs[s.zone]
+    s.x=gate.x+2*Math.sign(cx-gate.x);s.y=gate.y+2*Math.sign(cy-gate.y)
+  }
+  changeMap();fx('open');toast(areas[s.zone]+' 도착!')
+}
+function walkPass(back){
+  goBack()
+  const v=spots.find(v=>back?v.key==='backPass':v.key==='cross'||v.key==='summit')
+  if(v)route(v.x,v.y,v)
 }
 function passPoints(n){
   const [a,b,c,d,e,f,g]=[null,[28,16,36,47,22,14,31],[34,48,21,12,40,50,24],[19,42,14,33,49,25,44],[38,19,44,26,14,36,19],[30,12,47,18,42,13,32]][n]
@@ -144,18 +168,19 @@ function makePass(n){
   for(let j=1;j<points.length-1;j++){
     const [x,y]=points[j],[u,v]=points[j+1]
     if(wet&&y<55&&y>34)continue
-    PX.sign(p,(x+1)*16+8,(y+1)*16+13,v<y?0:u>x?1:3)
+    const [a,b]=s.returning?points[j-1]:[u,v]
+    PX.sign(p,(x+1)*16+8,(y+1)*16+13,b>y?2:b<y?0:a>x?1:3)
   }
   return {W,H,at,all,spots,canvas,tree:trees[0],foam,smoke:[],grass:[],pass:n,label:passNames[n]}
 }
 
 function passHud(){
+  if(s.returning){$('goal').textContent='◆ '+areas[s.zone]+' · 남쪽 길 안내 ›';return}
   const i=progressOf(s.pass)
   $('goal').textContent='◆ '+(i<2?fieldMoves[s.pass-1]+' '+i+'/2':passGoal(s.pass))+' · 길 안내 ›'
 }
 function nextPassStop(){
-  const v=spots.find(v=>v.key==='cross'||v.key==='summit')
-  if(v)route(v.x,v.y,v)
+  walkPass(s.returning)
 }
 const riddles=[null,
   [['삼각기둥의 밑면과 같은 발판을 골라 줘.','삼각형','사각형','육각형'],['오각기둥의 옆면 수만큼 돌을 놓자.','5개','6개','7개']],
@@ -199,7 +224,7 @@ function solvePass(j){
 }
 function passAction(v){
   if(v.key==='cross')return crossPass(v)
-  if(v.key==='backPass')return travel(s.zone)
+  if(v.key==='backPass')return endPass(true)
   if(v.key==='cache'){
     if(s.caches.includes(s.pass))return
     s.caches.push(s.pass);s.juice++;s.coins+=20;changeMap();fx('loot');toast('보물 발견! 열매 주스 1개와 20코인')
@@ -209,10 +234,7 @@ function passAction(v){
     const n=s.pass
     if(progressOf(n)<2)return
     if(!hasPass(n))s.opened.push(n)
-    if(n===5){
-      s.pass=null;enterRoom(outdoors.spots.find(o=>o.key==='star'))
-    }else travel(n)
-    fx('loot');toast(passGoal(n)+' 도착! 이제 바로 이동할 수 있어.')
+    endPass(false)
   }
 }
 function drawPassSpot(v,x,y,cycle){

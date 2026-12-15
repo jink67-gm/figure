@@ -467,3 +467,4 @@ dialog p,.row,.choice.long{font-size:17px}
  #game #study .subject canvas{width:30cqh}
  #game .line{gap:4px}
 }
+#popup .mapNote{display:flex;align-items:center;cursor:default}

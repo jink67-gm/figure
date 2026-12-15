@@ -124,13 +124,13 @@ function openTrail(z,floor=0){
 function trailList(){
   return '<h3>비밀 탐험로</h3>'+[1,2,4,3].map(z=>{
     const [name,skill]=routesByZone[z]
-    return btn('trail:'+z,'<span>'+(s.seals?.includes(z)?'★ ':'')+name+'<small>'+areas[z]+' · '+skill+'</small></span>'+(!hasPass(z)?'잠김':s.trail&&s.zone===z?'계속':'입장')+' ›','row')
+    return '<div class="row mapNote"><span>'+(s.seals?.includes(z)?'★ ':'')+name+'<small>'+areas[z]+' 보석 문 · '+skill+'</small></span></div>'
   }).join('')
 }
 function trailMenu(){
   const [,skill,hint]=routesByZone[s.zone]
   box(map.label,'<canvas id="trailPlan" style="width:min(100%,32vh);image-rendering:pixelated"></canvas><p><em>'+skill+'</em> · '+hint+'</p><p>◆ 위쪽 보석까지 가자!<br>방향키 또는 캐릭터 주변을 눌러 이동해.</p>'+
-    primary('close','탐험 계속')+' '+(s.trail.undo.length?btn('undoPush','밀기 취소')+' ':'')+btn('retryTrail','이 구간 처음부터')+' '+btn('leaveTrail','밖으로'))
+    primary('close','탐험 계속')+' '+(s.trail.undo.length?btn('undoPush','밀기 취소')+' ':'')+btn('retryTrail','이 구간 처음부터')+(map.at(s.x,s.y).ch==='S'?' '+btn('leaveTrail','입구로 나가기'):'<p>출발 칸에서 밖으로 나갈 수 있어.</p>'))
   const c=$('trailPlan')
   c.width=(map.W-30)*16;c.height=(map.H-30)*16
   const p=PX.pen(c)

@@ -100,8 +100,7 @@ const neighbors=[
  {name:'별지기 미리',job:'여행자의 별자리',goal:'길 위의 트레이너와 동굴 수호자 중 3명을 이기고 이야기를 들려줘.',gift:'유성 가속',trait:3,thanks:'네 여행을 별자리에 새겨 뒀어. 하늘을 볼 때마다 기억날 거야.'}
 ]
 function findResident(i){
-  if(!hasPass(i))return passInfo(i)
-  if(map.room||s.pass||s.trail||s.zone!==i)travel(i)
+  if(map!==outdoors||s.zone!==i)return passInfo(i)
   else goBack()
   const v=spots.find(v=>v.key==='resident'&&v.z===i)
   if(v)route(v.x,v.y,v)
@@ -113,7 +112,7 @@ function resident(i){
   let buttons=primary('close','다음에')
   if(!state)buttons=primary('accept:'+i,'의뢰 받기')
   else if(state===1){
-    if(i===0)buttons=primary('visit:3','나루 찾아가기')
+    if(i===0)buttons=primary('visit:3','나루 위치 확인')
     if(ready)buttons=primary('complete:'+i,i===1?'꽃송이 보여 주기':'여행 이야기 들려주기')
     if(i===2)buttons=primary('safe','금고 열기')
     if(i===3)buttons=primary('fish','낚시 시작')
@@ -165,16 +164,15 @@ function pull(){
 }
 function trainerLog(){
   box('트레이너 수첩　'+s.cleared.length+'/6','<p class="note">이긴 상대에게 다시 말을 걸면 탐험 단서를 얻을 수 있어.</p>'+trainers.map((t,i)=>
-    btn('track:'+i,face(27+i)+'<span>'+t.name+'<small>'+(i===5?'노을 산길 · 수정 동굴':areas[i])+' · Lv.'+t.lv+'</small></span><em>'+(s.cleared.includes(i)?'✓ 승리':'찾아가기')+'</em>','row')).join('')+btn('quest','모험 일지'))
+    btn('track:'+i,face(27+i)+'<span>'+t.name+'<small>'+(i===5?'노을 산길 · 수정 동굴':areas[i])+' · Lv.'+t.lv+'</small></span><em>'+(s.cleared.includes(i)?'✓ 승리':'위치 확인')+'</em>','row')).join('')+btn('quest','모험 일지'))
 }
 function findTrainer(i){
   const z=i===5?2:i
-  if(!hasPass(z))return passInfo(z)
-  if(s.zone!==z||map.room||s.trail||s.pass)travel(z)
+  if(map!==outdoors||s.zone!==z)return passInfo(z)
   else goBack()
   const v=spots.find(x=>x.z===z&&x.key===(i===5?'cave':'coach'))
   if(v)route(v.x,v.y,v)
 }
 function villageLog(){
-  return btn('stamps','트레이너 수첩　'+s.cleared.length+'/6 ▶')+'<p>주민 의뢰　'+s.jobs.filter(x=>x===2).length+'/5</p>'+neighbors.map((n,j)=>btn('visit:'+j,'<span>'+n.job+'<small>'+areas[j]+' · '+n.name+'</small></span><em>'+['찾아가기','진행 중','완료'][s.jobs[j]]+'</em>','row')).join('')
+  return btn('stamps','트레이너 수첩　'+s.cleared.length+'/6 ▶')+'<p>주민 의뢰　'+s.jobs.filter(x=>x===2).length+'/5</p>'+neighbors.map((n,j)=>btn('visit:'+j,'<span>'+n.job+'<small>'+areas[j]+' · '+n.name+'</small></span><em>'+['위치 확인','진행 중','완료'][s.jobs[j]]+'</em>','row')).join('')
 }
