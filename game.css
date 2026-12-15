@@ -339,3 +339,33 @@ dialog p,.row,.choice.long{font-size:17px}
 @media (max-height:550px) and (orientation:landscape){
   .fighter .hp{font-size:14px}
 }
+
+#choices .move{flex-direction:column;gap:6px;line-height:1.15;padding:11px 2px 14px;min-height:100px;color:var(--edge)}
+.move b{font-size:clamp(17px,1.7vw,23px);font-weight:400;color:#22263e}
+#choices .move small,.move span{font-size:clamp(13px,1.2vw,16px)}
+.move:disabled{filter:saturate(.35);opacity:.68}
+#choices .charged{--fill:#ffdc61;--edge:#913d11;--shadow:#eb9332}
+#badge .gems{color:#ffdf5c;white-space:nowrap}
+.gems i{color:white;font-style:normal}
+#catchNow{background:#19a875;color:white;font-size:18px;border:2px solid #146b59;padding:4px 10px;box-shadow:0 2px #146b59}
+.warn{color:#37446b;font-size:.83em}
+.warn.danger{color:#be3329}
+.bolt,.hitNum{position:fixed;pointer-events:none;z-index:90;translate:-50% -50%}
+.bolt{width:19px;height:19px;box-shadow:0 0 0 3px #252443,inset 4px 4px white;rotate:45deg}
+.hitNum{font-size:clamp(29px,4vw,55px);text-shadow:3px 3px #222138,-3px 3px #222138,3px -3px #222138,-3px -3px #222138;z-index:91}
+#result:not([hidden]){justify-content:safe center}
+@media(max-width:760px),(max-height:500px){
+ #game #choices .move{min-height:63px;gap:3px;padding:5px 2px 8px}
+ .move b{font-size:16px}
+ #game #choices .move small,.move span{font-size:12px}
+ #game .line{margin-top:11px;gap:6px}
+ #game .line button{font-size:13px;padding:3px 6px}
+ #game #question{font-size:17px}
+ #game .fighter .hp{font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #game #question{font-size:15px;margin:4px}
+ #game .line{margin-top:6px}
+ #game #choices .move{min-height:55px;gap:2px;padding:3px 1px 6px}
+ #game .fighter .hp{font-size:12px}
+}

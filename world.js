@@ -328,7 +328,7 @@ $('settings').onclick=settings
 const acts={
   close:goBack,team,inspect,record,quest,atlas,bag:()=>bag(),recover,shop:()=>bag(true),buy,use,
   pick(id){
-    box(names[id]+'과 함께할까?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'<br><em>'+bonuses[shapes[id].area]+'</em><br>다른 친구들도 탐험하면서 만날 수 있어.</p>'+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
+    box(names[id]+'과 함께할까?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'<br><em>'+bonuses[id]+'<br>'+matchup(id)+'</em><br>다른 친구들도 탐험하면서 만날 수 있어.</p>'+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
   },
   choose(id){
     if(s.lead!==null)return
@@ -340,7 +340,7 @@ const acts={
   swap(id){
     if(!own(id)?.hp||s.lead===id)return
     s.lead=id;goBack();fx('select')
-    if(battle){battle.used.add(id);drawBattle()}
+    if(battle){battle.used.add(id);moves()}
     else{persist();hud();follower()}
   },
   travel,coach:()=>startFight('coach'),cave:()=>startFight('cave'),gym:i=>startFight('gym',i),

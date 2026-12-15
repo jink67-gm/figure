@@ -30,7 +30,12 @@ const evolved=[
  ['불꽃뿔','태양뿔'],['여우달','여우해'],['눈보라','설산왕'],['별무리','은하왕'],['버블핀','파도킹'],['딸기봉','딸기퀸']
 ]
 const skills=['잎새 돌풍','회오리 날개','꽃비','보랏빛 파동','화염 폭풍','햇살 소나기','얼음 결정','별빛 샤워','해일','딸기 소나기']
-const bonuses=['다음 피해 1회 차단','추가 피해 15','HP 20 회복']
+const bonuses=['한 턴 방어막','회피 후 기력 +1','HP 22 회복','다음 공격 2배','추가 피해 12','피해 절반 흡수','한 턴 얼리기','상성 무시 강타','HP 10 회복과 방어','추가 피해 7과 기력 +2']
+const types=['각기둥','각뿔','원기둥','원뿔']
+const typeOf=id=>id<4?0:id<8?1:id-6
+function advantage(a,b){return [1,1.5,1,.7][(typeOf(b)-typeOf(a)+4)%4]}
+const matchup=id=>types[typeOf(id)]+' · '+types[(typeOf(id)+1)%4]+'에 강함'
+
 const gyms=[
  {name:'초록',face:3,color:'#78df73',badge:'새잎',symbol:'♣',type:'각기둥',team:[1,3],lv:2,quote:'밑면의 변을 세어 봐. 옆면의 수와 어떤 관계가 있을까?'},
  {name:'단아',face:17,color:'#ff7950',badge:'불꽃',symbol:'♦',type:'각뿔',team:[4,6],lv:4,quote:'꼭대기에서 만나는 모서리를 잘 살펴봐!'},
@@ -99,8 +104,8 @@ function member(id){
   return art(id,level(id))+'<span>'+nick(id)+'　Lv.'+level(id)+'<small>'+shapes[id].solid+' · HP '+own(id).hp+'/'+maxHP(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'+(id===s.lead?'<em>선두</em>':'')
 }
 function team(){
-  box(battle?'교체할 친구 선택':'나의 도형몬',ids().map(i=>btn((battle?'swap:':'inspect:')+i,member(i),'row')).join('')+
-    '<p class="note">'+(battle?'체력이 남은 친구와 교체할 수 있어.':'도형몬을 눌러 선두를 바꾸거나 성장 기록을 확인해.')+'</p>')
+  box(battle?'교체할 친구 선택':'나의 도형몬',ids().map(i=>btn((battle?'swap:':'inspect:')+i,member(i)+(battle?'<small>'+types[typeOf(i)]+' ×'+advantage(i,battle.id)+'</small>':''),'row')).join('')+
+    '<p class="note">'+(battle?'숫자는 상대에게 주는 도형 기술의 피해 배율이야. 교체는 턴을 쓰지 않아.':'도형몬을 눌러 선두를 바꾸거나 성장 기록을 확인해.')+'</p>')
 }
 function dex(){
   box('도형몬 도감　'+ids().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'travel:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:places[i]+' 가기'),'tile'+(own(id)?'':' locked'))).join('')+'</div>').join(''))
@@ -108,7 +113,7 @@ function dex(){
 function inspect(id){
   const m=shapes[id],l=level(id),st=stage(l)
   box(nick(id)+' · Lv.'+l,'<div class="lineage">'+[1,3,6].map((v,i)=>'<div class="'+(i>st?'locked':'')+'">'+art(id,v)+'<small>'+(i>st?'Lv.'+v+' 진화':titleAt(id,v))+'</small></div>').join('')+'</div>'+
-    '<p>HP '+own(id).hp+'/'+maxHP(id)+'　'+(l===12?'최고 레벨':'경험치 '+own(id).xp%35+'/35')+'<br>특기 · '+skills[id]+' ('+bonuses[m.area]+')</p><div class="stats">'+m.solid+' · 밑면은 '+m.base+'<br>'+m.facts+'</div>'+
+    '<p>HP '+own(id).hp+'/'+maxHP(id)+'　'+(l===12?'최고 레벨':'경험치 '+own(id).xp%35+'/35')+'<br>특기 · '+skills[id]+' ('+bonuses[id]+')<br>'+matchup(id)+' (약점 · '+types[(typeOf(id)+3)%4]+')</p><div class="stats">'+m.solid+' · 밑면은 '+m.base+'<br>'+m.facts+'</div>'+
     '<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려서 초록색 밑면을 찾아봐.</p>'+
     btn('team','목록')+' '+(s.lead!==id&&own(id).hp?primary('swap:'+id,'선두로 선택'):btn('bag','가방')))
   model($('model'),m)
@@ -166,5 +171,5 @@ function quest(){
 }
 function settings(){
   box('게임 설정',btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
-    '<p>가고 싶은 곳을 누르거나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>정답을 고르면 공격해. 두 번 연속 맞히면 다음 공격이 강해져. 상대 체력이 절반 이하면 야생 도형몬을 잡을 수 있어.</p><p>레벨 3과 6에 진화해. 선두는 친구 목록에서 바꿀 수 있어.</p><p class="note">지역 이름을 누르면 목적지를 찾아갈 수 있어. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
+    '<p>가고 싶은 곳을 누르거나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 상대 체력이 절반 이하면 야생 도형몬을 잡을 수 있어.</p><p>레벨 3과 6에 진화해. 선두는 친구 목록에서 바꿀 수 있어.</p><p class="note">지역 이름을 누르면 목적지를 찾아갈 수 있어. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
 }
