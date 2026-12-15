@@ -218,6 +218,7 @@ function impact(player,heavy,hit,contact){
   const x=r.left+r.width*.5,y=r.top+r.height*.5
   const color=elements[typeOf(player?s.lead:battle.id)]
   attackMotion(src,el,a,r,heavy,hit,contact)
+  if(heavy&&hit)solidShot(player?s.lead:battle.id,a,x,y,contact)
   if(reduce)return
   const mark=document.createElement('b')
   mark.className='hitNum'
@@ -264,8 +265,8 @@ async function playTurn(i){
   b.shield=block
   b.hp=Math.max(0,b.hp-hit)
   $('question').textContent=title+'!　'+(ult?bonuses[id]:guard?'기력 +2':heal?'체력 회복':useSkill?move.desc:i===1&&advantage(id,b.id)>1?'효과가 굉장해!':'기력 +1')
-  const contact=ult||useSkill?360:180
-  if(hit)impact(true,ult||useSkill,hit,contact)
+  const contact=ult||useSkill||i===1?460:180
+  if(hit)impact(true,ult||useSkill||i===1,hit,contact)
   if(!heal)fx(ult||useSkill?'special':guard?'guard':i===1?'strike':'basic',ult||useSkill?id:typeOf(id))
   if(hit)await wait(contact)
   drawBattle()
@@ -274,9 +275,9 @@ async function playTurn(i){
     const loss=block?0:Math.round(d.hit*(1-(useSkill?move.guard||0:0)))
     own(id).hp=Math.max(0,own(id).hp-loss)
     $('question').textContent=b.foe+'의 '+d.name+'!　'+(block?'막아 냈어!':'HP −'+loss)
-    const counter=d.heavy?360:180
+    const counter=d.heavy||b.turn%3===0?420:180
     fx(block?'block':d.heavy?'special':b.turn%3===1?'basic':'strike',d.heavy?b.id:typeOf(b.id),block?counter/1000:0)
-    impact(false,d.heavy,loss,counter)
+    impact(false,d.heavy||b.turn%3===0,loss,counter)
     await wait(counter)
     drawBattle()
     await wait(710-counter)
@@ -374,3 +375,53 @@ $('leave').onclick=()=>{
 }
 acts.quit=()=>{goBack();finish('quit')}
 $('audio').onclick=()=>{toggleEffects();$('audio').innerHTML='<i>'+icon(sound?'sound':'mute')+'</i>'}
+// Project the same base and apex used in the geometry quiz.
+function solidShot(id,a,x,y,contact){
+  const m=shapes[id],N=m.n||48,c=PX.sheet(144,144),g=c.getContext('2d')
+  const color=['#42dc65','#29dbce','#ff699b','#9961fc','#ff5628','#ffaa19','#61dfff','#c433ee','#199ef9','#f94681'][id]
+  const size=Math.min(182,innerWidth*.32,innerHeight*.3),start=performance.now()
+  c.style.cssText='position:fixed;z-index:30;pointer-events:none;width:'+size+'px;height:'+size+'px;image-rendering:pixelated'
+  c.className='solidShot'
+  document.body.append(c)
+  function frame(now){
+    const t=now-start,u=reduce?.53:Math.min(1,t/contact),fade=Math.max(0,t-contact)/240
+    if(fade>=1)return c.remove()
+    const ox=a.left+a.width/2,oy=a.top+a.height/2
+    c.style.left=ox+(x-ox)*u-size/2+'px'
+    c.style.top=oy+(y-oy)*u-size/2-34*Math.sin(u*Math.PI)+'px'
+    c.style.opacity=1-fade
+    g.clearRect(0,0,144,144)
+    g.save();g.translate(72,72)
+    const scale=reduce?1:.63+.45*Math.sin(u*2.3)+fade*.45
+    g.scale(scale,scale)
+    const angle=i=>i*2*Math.PI/N+u*1.86-.53
+    const base=Array.from({length:N},(_,i)=>[38*Math.sin(angle(i)),24+15*Math.cos(angle(i))])
+    const cap=base.map(([X,Y])=>m.point?[0,-45]:[X,Y-49])
+    function face(points,fill,edge){
+      g.beginPath()
+      for(const p of points)g.lineTo(...p)
+      g.closePath()
+      if(fill){g.fillStyle=fill;g.fill()}
+      if(edge){g.strokeStyle='#243153';g.lineWidth=4;g.stroke();g.strokeStyle=edge;g.lineWidth=2;g.stroke()}
+    }
+    g.shadowColor=color;g.shadowBlur=8
+    face(base,color+'aa','#fffacd')
+    g.shadowBlur=0
+    for(let i=0;i<N;i++){
+      const j=(i+1)%N
+      if(base[j][0]<base[i][0])continue
+      face([base[i],base[j],cap[j],cap[i]],base[i][0]<0?color+'bb':color+'ed',m.n?'white':null)
+      if(!m.n && (base[i][0]<-37.5||base[j][0]>37.5))face([base[i],cap[i]],null,'white')
+    }
+    if(!m.point)face(cap,color+'dc','white')
+    if(m.n)for(let [X,Y] of [...base,...cap]){g.fillStyle='#fffca1';g.fillRect(X-2,Y-2,5,5)}
+    for(let i=0;i<9;i++){
+      g.rotate(Math.PI*2/9)
+      g.fillStyle=i%2?'white':color
+      g.fillRect(49+3*Math.sin(i+u*7),-6,3,7)
+    }
+    g.restore()
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}

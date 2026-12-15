@@ -115,6 +115,7 @@ function hud(){
   $('party').innerHTML=art(id,level(id))+'<span>'+nick(id)+' <small>Lv.'+level(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
   paint($('party'))
   const task=ids().length===1?'야생 도형몬 포획하기':badges()<4?areas[gyms.findIndex((_,i)=>!s.won.includes(i))+1]+' 관장에게 도전하기':!s.won.includes(4)?'별빛 리그 도전하기':ids().length<10?'도감 10종 완성하기':'챔피언의 모험 일지'
+  if(map.trail)return trailHud()
   $('goal').innerHTML='<i>★</i>'+task+'　›'
 }
 function member(id){

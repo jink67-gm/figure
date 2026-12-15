@@ -12,13 +12,62 @@ function playerFrame(id,d,foot,blink=false){
   if(!castCache.has(key))castCache.set(key,traveler(id,d,foot,blink))
   return castCache.get(key)
 }
-function mini(id,l=1){
-  let k=id*3+stage(l)
-  if(!monCache.has(k)){
-    const c=PX.sheet(22,22)
-    sprite(c,id,stage(l));monCache.set(k,c)
+function mini(id,l=1,d=0,stride=0){
+  const rank=stage(l),k=[id,rank,d,stride].join('/')
+  if(monCache.has(k))return monCache.get(k)
+  const c=PX.sheet(28,30),{ctx,r,box,dot,line}=PX.pen(c)
+  const [hi,light,mid,dark,deep]=palettes[id],ink='#29233f',m=shapes[id]
+  const side=d===2||d===3
+  if(d===2){ctx.translate(28,0);ctx.scale(-1,1)}
+  for(let sign of [-1,1]){
+    const x=14+sign*(side?3:5)+stride*sign*2,y=24+(stride*sign<0?-2:0)
+    box(x-3,y,6,5,deep);r(x-2,y+1,4,2,mid)
+    const a=14+sign*10,b=19-stride*sign*2
+    dot(a,b,3,3,ink);dot(a,b,2,2,light)
+    if(rank)for(let j=0;j<rank;j++)line(a,b-2+j*3,a+sign*3,b-6+j*3,deep,2)
   }
-  return monCache.get(k)
+  // Native pixel silhouettes with a bevel on each visible side.
+  const top=m.point?6:10
+  for(let y=top;y<=25;y++){
+    const w=m.point?Math.min(10,1+Math.floor((y-top)*.59)):9
+    const bevel=y===25?4:y===24?2:y===23?1:0
+    const a=w-bevel
+    r(14-a,y,a*2+1,1,ink)
+    if(y===25||y===top)continue
+    r(15-a,y,a*2-1,1,y>=23?dark:mid)
+    const rim=Math.max(1,Math.floor(a*(side?.52:.33)))
+    r(14+a-rim,y,rim,1,y>=23?deep:dark)
+    r(15-a,y,1,1,light)
+  }
+  if(!m.point){
+    const widths={0:[5,8,9,9,9,8,5],3:[1,4,7,9,6,3,1],4:[5,6,7,8,9,7,5],5:[1,4,7,9,8,7,6],6:[5,7,8,9,8,7,5]}[m.n]
+    widths.forEach((w,i)=>{
+      r(14-w,7+i,2*w+1,1,ink)
+      if(i&&i<6)r(15-w,7+i,2*w-1,1,i<3?hi:light)
+    })
+  }
+  if(d!==1){
+    for(let x of side?[16,20]:[10,17]){
+      r(x,16,2,5,ink);r(x,16,1,1,'white');r(x-1,21,3,1,'#f88778')
+    }
+    r(side?18:13,21,3,1,ink)
+  }else{
+    line(13,15,13,20,dark);r(11,17,5,1,light)
+  }
+  const bud=(x,y,color)=>{dot(x,y,3,3,ink);dot(x,y,2,2,color);r(x-1,y-1,2,1,hi)}
+  const leaf=(x,y)=>{line(13,7,x,y,'#21403c',3);line(14,7,x+1,y+1,'#8feb42',2)}
+  if(id===0||id===9){leaf(8,3+stride);leaf(18,2-stride)}
+  if(id===1||id===3||id===5)for(let sign of [-1,1]){
+    let x=14+sign*(id===5?5:8)
+    for(let j=0;j<8;j++){r(x-Math.floor(j/2),3+j,1+2*Math.floor(j/2),1,ink);if(j>2)r(x-1,3+j,3,1,light)}
+  }
+  if(id===2){for(let [x,y] of [[10,6],[18,6],[14,3]])bud(x,y,'#ff9ab8');bud(14,7,'#ffda41')}
+  if(id===4){line(13,6,15+stride,1,deep,2);bud(14,6,'#ffad19')}
+  if(id===6||id===7){line(9,5,19,5,deep,2);line(14,1,14,9,deep,2);bud(14,5,id===6?'#fff':'#ffdc44')}
+  if(id===8){bud(8,6,light);bud(18,3,light)}
+  if(rank)for(let a=0;a<rank;a++)r(12+a*3,23,2,2,'#fff695')
+  monCache.set(k,c)
+  return c
 }
 function size(){
   const w=innerWidth,h=innerHeight
@@ -31,14 +80,14 @@ function build(){
   stop()
   if(s.pixel!==1){s.pixel=1;s.room=null;[s.x,s.y]=hubs[s.zone];s.x++}
   const building=outdoors.spots.find(v=>v.kind==='door'&&v.z===s.zone&&v.key===s.room)
-  map=building?roomMap(building):outdoors
+  map=s.trail?makeTrail(s.zone):building?roomMap(building):outdoors
   if(!map.at(s.x,s.y)?.walk){
-    s.room=null;map=outdoors;[s.x,s.y]=hubs[s.zone];s.x++
+    s.trail=null;s.room=null;map=outdoors;[s.x,s.y]=hubs[s.zone];s.x++
   }
   spots=map.spots.filter(v=>v.kind!=='chest'||!s.loot.includes(v.z))
   hud()
   const side=[delta[3],delta[2],delta[0],delta[1]].find(([x,y])=>map.at(s.x+x,s.y+y)?.walk)||[0,1]
-  pet={x:s.x+side[0],y:s.y+side[1]}
+  pet=map.trail?{x:s.x,y:s.y+1,dir:1}:{x:s.x+side[0],y:s.y+side[1]}
   size();updateTalk();render(performance.now());syncTrack()
 }
 function available(v){
@@ -82,7 +131,7 @@ function changeMap(){
 }
 function travel(z){
   goBack();fx('open')
-  s.zone=z;s.room=null
+  s.trail=null;s.zone=z;s.room=null
   const [x,y]=hubs[z];s.x=x+(z===0?1:0);s.y=y+(z?5:0)
   changeMap();toast(areas[z])
 }
@@ -99,6 +148,7 @@ function interact(v){
   if(!v||battle||s.lead===null)return
   stop();if(v.kind==='npc')fx('select')
   if(v.kind==='door')return enterRoom(v)
+  if(v.key==='trail')return openTrail(v.z)
   if(v.key==='exit')return exitRoom()
   if(v.key==='road')return travel(v.n)
   if(v.key==='leader')return challenge(v.n)
@@ -124,11 +174,12 @@ function spotName(v){
   return (done(v)?'✓ ':'')+(v.key==='leader'&&done(v)?gyms[v.n].name+' · 대화':v.label)
 }
 function directory(){
+  if(map.trail)return trailMenu()
   if(s.lead===null)return
   box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,(v.key==='wild'?art(v.n):'')+'<span>'+spotName(v)+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
 }
 function atlas(){
-  box('탐험 지도','<p class="note">마을 북쪽은 초원, 서쪽은 호수, 동쪽은 산길이야.<br>초원 북쪽 길은 수정 봉우리로 이어져.</p>'+areas.map((p,i)=>btn('travel:'+i,'<canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?gyms[i-1].type+' · 권장 Lv.'+gyms[i-1].lv:'회복소 · 상점 · 별빛 리그')+'</small></span><em>'+(s.zone===i?'현재':s.won.includes(i-1)?'★ 이동':'이동')+'</em>','row zone')).join(''))
+  box('탐험 지도','<p class="note">마을 북쪽은 초원, 서쪽은 호수, 동쪽은 산길이야.<br>초원 북쪽 길은 수정 봉우리로 이어져.<br>보석 문으로 들어가거나 아래에서 '+btn('routes','비밀 탐험로')+'를 골라 봐.</p>'+areas.map((p,i)=>btn('travel:'+i,'<canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?gyms[i-1].type+' · 권장 Lv.'+gyms[i-1].lv:'회복소 · 상점 · 별빛 리그')+'</small></span><em>'+(!s.trail&&s.zone===i?'현재':s.won.includes(i-1)?'★ 이동':'이동')+'</em>','row zone')).join('')+trailList())
   popup.querySelectorAll('canvas').forEach((c,i)=>{
     let [x,y]=hubs[i];const {ctx}=PX.pen(c)
     ctx.drawImage(outdoors.canvas,x*16-85,y*16-106,188,118,0,0,94,59)
@@ -142,6 +193,7 @@ function encounter(id){
 }
 function faceDir(x,y){return x<s.x?2:x>s.x?3:y<s.y?1:0}
 function move(now){
+  if(map.trail)return trailMove(now)
   let next
   if(keys.size){
     const d=Array.from(keys).pop(),[x,y]=delta[d]
@@ -158,10 +210,18 @@ function move(now){
   step={x:next.x,y:next.y,start:now,ms:keys.size?152:120}
 }
 function arrive(){
-  const prior={x:s.x,y:s.y}
+  const prior={x:s.x,y:s.y,dir:faceDir(step.x,step.y)}
+  if(step.push>=0){
+    const t=s.trail
+    t.undo.push({x:s.x,y:s.y,rocks:t.rocks.slice()})
+    if(t.undo.length>64)t.undo.shift()
+    t.rocks[step.push]=[step.tx,step.ty]
+    fx(map.at(step.tx,step.ty).ch==='*'?'loot':'door');trailHud()
+  }
   s.x=step.x;s.y=step.y;pet=prior;step=null;drawAgain=true
   const cell=map.at(s.x,s.y)
   stepSound(cell.tile,(s.x+s.y)%2)
+  if(map.trail)return trailArrival(cell)
   if(cell.z!==s.zone){
     s.zone=cell.z;hud();syncTrack();toast(areas[s.zone]);fx('open');encounterSteps=0
   }
@@ -201,6 +261,7 @@ function render(now){
     }
   }
   ctx.drawImage(map.canvas,0,0)
+  if(map.trail)drawTrail(brush,cycle,f)
   const visible=(x,y)=>x>camX-42&&x<camX+w+42&&y>camY-42&&y<camY+h+42
   for(let [x,y,delay] of map.foam)if(visible(x,y)){
     let n=(cycle+delay)%12
@@ -235,7 +296,7 @@ function render(now){
   const people=[]
   function draw(x,y,img,sz=0,alert=false){
     dot(x,y-1,sz?7:9,3,'#203d4460')
-    if(sz)ctx.drawImage(img,x-11,y-sz-20,22,22)
+    if(sz)ctx.drawImage(img,x-14,y-sz-28)
     else ctx.drawImage(img,x-13,y-30)
     if(alert){
       let j=y-46+cycle%2
@@ -247,6 +308,7 @@ function render(now){
   for(const v of spots){
     let x=v.x*16+8,y=v.y*16+14
     if(!visible(x,y))continue
+    if(v.kind==='gate')trailGate(brush,x,y,v.z,cycle)
     if(v.kind==='chest')PX.treasure(brush,x,y)
     if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&!done(v)&&distance(s.x,s.y,v)>1&&(v.key==='resident'?'quest':v.key==='coach'||v.key==='leader'||v.key==='boss')])
     if(v.kind==='wild')people.push([x,y,mini(v.n),3+Math.abs(2-((cycle+v.x)%4))])
@@ -256,8 +318,11 @@ function render(now){
   }
   if(!first){
     let x=Math.round(16*(pet.x+(s.x-pet.x)*f))+8,y=Math.round(16*(pet.y+(s.y-pet.y)*f))+14
-    if(Math.abs(x-ax)<12&&y<ay)y-=9
-    people.push([x,y,mini(s.lead,level(s.lead)),1+cycle%2])
+    const dx=x-ax,dy=y-ay
+    x+=Math.round(dx*.45);y+=Math.round(dy*(dy<0?.82:.56))
+    const facing=step?pet.x<s.x?3:pet.x>s.x?2:pet.y<s.y?0:1:pet.dir??0
+    const stride=step&&f>.08&&f<.9?((s.x+s.y)%2?1:-1):0
+    people.push([x,y,mini(s.lead,level(s.lead),facing,stride),1+(stride?2:0)])
   }
   const walk=step&&f>.12&&f<.85?(s.x+s.y)%2?1:3:0
   people.push([ax,ay,playerFrame(6,dir,walk,cycle%21===19)])
@@ -294,10 +359,15 @@ view.onclick=e=>{
   if(s.lead===null||popup.open||battle)return
   const X=e.clientX*view.width/innerWidth+camX,Y=e.clientY*view.height/innerHeight+camY
   const x=Math.floor(X/16),y=Math.floor(Y/16)
+  if(map.trail){
+    const dx=X-s.x*16-8,dy=Y-s.y*16-8
+    if(!step&&s.trail.slide==null)map.tap=Math.abs(dx)>Math.abs(dy)?dx>0?3:2:dy>0?0:1
+    return
+  }
   const hit=spots.filter(v=>{
     if(!available(v)||v.kind==='road')return false
     const dx=Math.abs(v.x*16+8-X),dy=v.y*16+14-Y
-    return dx<=(v.kind==='door'?41:13)&&dy>=-2&&dy<=(v.kind==='door'?66:v.kind==='npc'?33:21)
+    return dx<=(v.kind==='door'?41:13)&&dy>=-2&&dy<=(v.kind==='door'?66:v.kind==='npc'||v.kind==='gate'?33:21)
   }).sort((a,b)=>b.y-a.y)[0]
   if(hit)route(hit.x,hit.y,hit)
   else if(map.at(x,y)&&x>=0&&x<map.W)route(x,y)
@@ -325,7 +395,7 @@ window.addEventListener('blur',stop)
 window.addEventListener('resize',()=>{size();if(battle)battleScene();else if(popup.open)render(performance.now())})
 $('talk').onclick=()=>interact(nearest)
 $('place').onclick=directory
-$('goal').onclick=quest
+$('goal').onclick=()=>map.trail?trailMenu():quest()
 $('atlas').onclick=atlas
 $('badges').onclick=record
 $('dex').onclick=dex
@@ -333,6 +403,8 @@ $('party').onclick=team
 $('bag').onclick=()=>bag()
 $('settings').onclick=settings
 const acts={
+  trail:z=>s.trail&&s.zone===z?trailMenu():openTrail(z),retryTrail:()=>openTrail(s.zone,s.trail.floor),
+  routes:()=>box('보석을 찾아서',trailList()),leaveTrail,chop,undoPush,
   stamps:trainerLog,track:findTrainer,accept:acceptJob,complete:completeJob,visit:findResident,safe:()=>openSafe(),keyhole,fish:fishing,pull,book:skillBook,equip,
   close:goBack,team,inspect,record,quest,atlas,bag:()=>bag(),recover,shop:()=>bag(true),buy,use,
   pick(id){

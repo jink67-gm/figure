@@ -181,6 +181,10 @@ function makeLand(){
   for(const [i,[x,y]] of [[53,75],[45,46],[79,74],[14,87],[45,17]].entries()){
     obj('resident',neighbors[i].name,x,y,22+i)
   }
+  for(const [z,x,y] of [[1,40,44],[2,89,74],[3,11,74],[4,40,14]]){
+    obj('trail',routesByZone[z][0]+' 입구',x,y,z,'gate')
+    at(x,y).blocked=true
+  }
   for(const cell of all){
     cell.walk=!cell.blocked&&['bridge','bridgeV','tall','stairs','flowers','lawn','path'].includes(cell.tile)
     if(cell.tile==='tall')grass.push(cell)

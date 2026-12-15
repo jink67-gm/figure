@@ -100,7 +100,7 @@ const neighbors=[
  {name:'별지기 미리',job:'여행자의 별자리',goal:'길 위의 트레이너와 동굴 수호자 중 3명을 이기고 이야기를 들려줘.',gift:'유성 가속',trait:3,thanks:'네 여행을 별자리에 새겨 뒀어. 하늘을 볼 때마다 기억날 거야.'}
 ]
 function findResident(i){
-  if(map.room||s.zone!==i)travel(i)
+  if(map.room||s.trail||s.zone!==i)travel(i)
   else goBack()
   const v=spots.find(v=>v.key==='resident'&&v.z===i)
   if(v)route(v.x,v.y,v)
@@ -168,7 +168,7 @@ function trainerLog(){
 }
 function findTrainer(i){
   const z=i===5?2:i
-  if(s.zone!==z||map.room)travel(z)
+  if(s.zone!==z||map.room||s.trail)travel(z)
   else goBack()
   const v=spots.find(x=>x.z===z&&x.key===(i===5?'cave':'coach'))
   if(v)route(v.x,v.y,v)
