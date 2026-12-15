@@ -115,6 +115,7 @@ function hud(){
   $('party').innerHTML=art(id,level(id))+'<span>'+nick(id)+' <small>Lv.'+level(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
   paint($('party'))
   const task=ids().length===1?'야생 도형몬 포획하기':badges()<4?areas[gyms.findIndex((_,i)=>!s.won.includes(i))+1]+' 관장에게 도전하기':!s.won.includes(4)?'별빛 리그 도전하기':ids().length<10?'도감 10종 완성하기':'챔피언의 모험 일지'
+  if(map.pass)return passHud()
   if(map.trail)return trailHud()
   $('goal').innerHTML='<i>★</i>'+task+'　›'
 }
@@ -187,7 +188,7 @@ function use(i){
 function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,'확인'))}
 function record(){
   box(s.won.includes(4)?'별빛 리그 챔피언':'나의 배지　'+badges()+'/4',gyms.map((g,i)=>
-    btn('travel:'+(i===4?0:i+1),'<div class="'+(s.won.includes(i)?'':'dim')+'">'+medal(i)+'</div><span>'+g.badge+(i<4?' 배지':'')+'<small>'+g.name+' · '+(i===4?'마을 천문대':areas[i+1])+'</small></span><em>'+(s.won.includes(i)?'획득':'이동')+'</em>','row')).join('')+
+    btn(i===4?'league':'travel:'+(i+1),'<div class="'+(s.won.includes(i)?'':'dim')+'">'+medal(i)+'</div><span>'+g.badge+(i<4?' 배지':'')+'<small>'+g.name+' · '+(i===4?'마을 천문대':areas[i+1]+' · '+fieldMoves[i+1])+'</small></span><em>'+(s.won.includes(i)?'획득':'이동')+'</em>','row')).join('')+
     '<p>대결 '+s.wins+'승　정답 '+s.correct+'개　도감 '+ids().length+'/10</p>'+btn('quest','모험 일지'))
 }
 function quest(){

@@ -1,13 +1,15 @@
 function challenge(i){
+  if(i<4&&!hasPass(i+1))return passInfo(i+1)
+  if(i===4&&badges()===4&&!hasPass(5))return passInfo(5)
   const gym=gyms[i]
-  if(s.won.includes(i))return box(gym.name,face(gym.face)+'<p>대결 완료 · '+gym.badge+(i===4?' 타이틀':' 배지')+'</p><p>'+(i===4?'도감을 완성하고 주민들의 의뢰에도 도전해 봐!':gym.quote+' 이제 다음 모험으로 떠나 봐!')+'</p>'+primary('quest','모험 일지'))
+  if(s.won.includes(i))return box(gym.name,face(gym.face)+'<p>대결 완료 · '+gym.badge+(i===4?' 타이틀':' 배지')+'</p><p>'+(i===4?'도감을 완성하고 주민들의 의뢰에도 도전해 봐!':gym.quote+' 이제 다음 모험으로 떠나 봐!')+'</p>'+(i<4?passLesson(i):'')+primary('quest','모험 일지'))
   if(i===4&&badges()<4)return box('별빛 리그',face(gym.face)+'<p>나는 챔피언 노바야. 네 체육관의 배지를 모두 모으면 나와 대결할 수 있어!</p>'+primary('record','배지 확인'))
   box((i===4?'챔피언 ':'관장 ')+gym.name,face(gym.face)+'<p>'+gym.quote+'</p><div class="stats">'+gym.type+' · Lv.'+gym.lv+'<div class="lineage">'+gym.team.map(id=>art(id,gym.lv)).join('')+'</div></div><p>'+medal(i)+' '+(gym.badge+(i===4?' 타이틀':' 배지'))+'</p>'+btn('close','나중에')+' '+primary('gym:'+i,'대결 시작'))
 }
 function startFight(kind,n){
   if(battle||s.lead===null)return
-  if(kind==='gym'&&(s.won.includes(n)||n===4&&badges()<4))return challenge(n)
-  const z=s.zone,gym=kind==='gym'?gyms[n]:null,wild=kind==='wild'
+  if(kind==='gym'&&(s.won.includes(n)||!hasPass(n+1)||n===4&&badges()<4))return challenge(n)
+  const z=s.pass?Math.min(s.pass,4):s.zone,gym=kind==='gym'?gyms[n]:null,wild=kind==='wild'
   const trainer=kind==='coach'?z:kind==='cave'?5:null
   if(trainer!==null&&s.cleared.includes(trainer))return notice('대결 완료','이미 이긴 상대야. 다른 곳에서 새 도전자를 만나 봐!')
   goBack();stop();persist()
@@ -350,6 +352,7 @@ function finish(outcome){
   const title=champ?'별빛 리그 챔피언!':isNew?b.gym.badge+' 배지 획득!':caught?'포획 성공!':'대결 승리!'
   const picture=isNew?'<div class="awardBadge">'+medal(b.n)+'</div>':growth.length&&!caught?'':art(caught?b.id:s.lead,level(caught?b.id:s.lead),'award')
   box(title,picture+(caught?'<h2>'+names[b.id]+' · '+shapes[b.id].solid+'</h2><div class="stats">'+shapes[b.id].facts+'</div>':'')+
+    (isNew&&!champ?passLesson(b.n):'')+
     (champ?'<p>네 지역의 배지를 모으고 노바를 이겼어!<br>이제 모든 도형몬의 최종 진화에 도전해 봐.</p>':'')+
     (b.trainer===null?'':'<p>'+trainers[b.trainer].name+' · 대결 완료</p>')+
     '<p>행동한 친구마다 경험치 +'+xp+'　'+coin+' +'+coins+'</p>'+growth.join('')+

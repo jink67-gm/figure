@@ -77,12 +77,13 @@ function size(){
   drawAgain=true
 }
 function build(){
+  initPasses()
   stop()
   if(s.pixel!==1){s.pixel=1;s.room=null;[s.x,s.y]=hubs[s.zone];s.x++}
   const building=outdoors.spots.find(v=>v.kind==='door'&&v.z===s.zone&&v.key===s.room)
-  map=s.trail?makeTrail(s.zone):building?roomMap(building):outdoors
+  map=s.pass?makePass(s.pass):s.trail?makeTrail(s.zone):building?roomMap(building):outdoors
   if(!map.at(s.x,s.y)?.walk){
-    s.trail=null;s.room=null;map=outdoors;[s.x,s.y]=hubs[s.zone];s.x++
+    s.pass=null;s.trail=null;s.room=null;map=outdoors;[s.x,s.y]=hubs[s.zone];s.x++
   }
   spots=map.spots.filter(v=>v.kind!=='chest'||!s.loot.includes(v.z))
   hud()
@@ -91,7 +92,7 @@ function build(){
   size();updateTalk();render(performance.now());syncTrack()
 }
 function available(v){
-  return v.kind!=='road'||v.z===s.zone
+  return v.z===s.zone
 }
 const distance=(x,y,v)=>Math.abs(v.x-x)+Math.abs(v.y-y)
 function updateTalk(){
@@ -109,7 +110,7 @@ function plan(x,y,goal=null){
     if(c<cost){best=n;cost=c}
     if(!c||goal&&!map.at(x,y)?.walk&&c===1)break
     for(let k of [n+1,n-1,n+W,n-W]){
-      if(seen[k]!==-1||!all[k]?.walk||Math.abs(all[k].x-cell.x)>1)continue
+      if(seen[k]!==-1||all[k]?.z!==s.zone||!all[k]?.walk||Math.abs(all[k].x-cell.x)>1)continue
       seen[k]=n;queue.push(k)
     }
   }
@@ -119,6 +120,7 @@ function plan(x,y,goal=null){
 }
 function route(x,y,v=null){
   if(battle||popup.open||s.lead===null)return
+  if(map===outdoors&&map.at(x,y)&&map.at(x,y).z!==s.zone)return travel(map.at(x,y).z)
   stop()
   const {list,cost}=plan(x,y,v)
   if(v&&cost>1)return toast('길이 막혀 있어.')
@@ -130,12 +132,15 @@ function changeMap(){
   animate(view,[{opacity:0},{opacity:1}],240)
 }
 function travel(z){
+  if(!hasPass(z))return passInfo(z)
+  s.pass=null
   goBack();fx('open')
   s.trail=null;s.zone=z;s.room=null
   const [x,y]=hubs[z];s.x=x+(z===0?1:0);s.y=y+(z?5:0)
   changeMap();toast(areas[z])
 }
 function enterRoom(v){
+  if(v.key==='star'&&!hasPass(5))return passInfo(5)
   s.room=v.key;s.zone=v.z;s.x=9;s.y=11
   fx('door');changeMap();dir=1
 }
@@ -147,6 +152,7 @@ function exitRoom(){
 function interact(v){
   if(!v||battle||s.lead===null)return
   stop();if(v.kind==='npc')fx('select')
+  if(map.pass&&v.key!=='wild')return passAction(v)
   if(v.kind==='door')return enterRoom(v)
   if(v.key==='trail')return openTrail(v.z)
   if(v.key==='exit')return exitRoom()
@@ -175,11 +181,14 @@ function spotName(v){
 }
 function directory(){
   if(map.trail)return trailMenu()
+  if(map.pass)return box(map.label,'<p>북쪽 끝의 보석 문으로 가자. '+fieldMoves[s.pass-1]+' · '+progressOf(s.pass)+'/2</p>'+primary('followRoad','다음 지점까지 걷기')+' '+btn('travel:'+s.zone,'출발지로 돌아가기'))
   if(s.lead===null)return
   box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,(v.key==='wild'?art(v.n):'')+'<span>'+spotName(v)+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
 }
 function atlas(){
-  box('탐험 지도','<p class="note">마을 북쪽은 초원, 서쪽은 호수, 동쪽은 산길이야.<br>초원 북쪽 길은 수정 봉우리로 이어져.<br>보석 문으로 들어가거나 아래에서 '+btn('routes','비밀 탐험로')+'를 골라 봐.</p>'+areas.map((p,i)=>btn('travel:'+i,'<canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?gyms[i-1].type+' · 권장 Lv.'+gyms[i-1].lv:'회복소 · 상점 · 별빛 리그')+'</small></span><em>'+(!s.trail&&s.zone===i?'현재':s.won.includes(i-1)?'★ 이동':'이동')+'</em>','row zone')).join('')+trailList())
+  box('탐험 지도','<p class="note">새 길은 직접 걸어서 열자. 개통한 지역은 바로 이동할 수 있어.</p>'+areas.map((p,i)=>btn('travel:'+i,'<canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?passHint(i):'회복소 · 상점 · 별빛 리그')+'</small></span><em>'+(!s.pass&&!s.trail&&s.zone===i?'현재':hasPass(i)?'이동':knowsMove(i)?'출발':'잠김')+'</em>','row zone')).join('')+
+    btn('league','<span>별빛 리그<small>'+passHint(5)+'</small></span>›','row')+
+    '<h3>연결 도로</h3>'+[1,2,3,4,5].map(n=>btn('roadInfo:'+n,'<span>'+passNames[n]+'<small>'+areas[passHome[n]]+' → '+passGoal(n)+'</small></span>›','row')).join('')+trailList())
   popup.querySelectorAll('canvas').forEach((c,i)=>{
     let [x,y]=hubs[i];const {ctx}=PX.pen(c)
     ctx.drawImage(outdoors.canvas,x*16-85,y*16-106,188,118,0,0,94,59)
@@ -199,7 +208,12 @@ function move(now){
     const d=Array.from(keys).pop(),[x,y]=delta[d]
     dir=d;drawAgain=true
     next=map.at(s.x+x,s.y+y)
+    if(map===outdoors&&next?.walk&&next.z!==s.zone){
+      stop();return travel(next.z)
+    }
     if(!next?.walk){
+      const barrier=spots.find(v=>v.kind==='lock'&&v.x===s.x+x&&v.y===s.y+y)
+      if(barrier)return interact(barrier)
       const entrance=spots.find(v=>v.kind==='door'&&d===1&&v.x===s.x&&v.y===s.y-1)
       if(entrance)enterRoom(entrance)
       return
@@ -222,20 +236,19 @@ function arrive(){
   const cell=map.at(s.x,s.y)
   stepSound(cell.tile,(s.x+s.y)%2)
   if(map.trail)return trailArrival(cell)
-  if(cell.z!==s.zone){
-    s.zone=cell.z;hud();syncTrack();toast(areas[s.zone]);fx('open');encounterSteps=0
-  }
+  if(map===outdoors&&cell.z!==s.zone){s.x=prior.x;s.y=prior.y;return travel(cell.z)}
   updateTalk();persist()
+  if(map.pass&&nearest&&distance(s.x,s.y,nearest)===0&&['finish','exit'].includes(nearest.kind))return interact(nearest)
   if(map.room&&s.y===13&&s.x===9)return exitRoom()
   if(dest&&!path.length){
     const v=dest;dest=null
-    if(v.kind!=='road'){dir=faceDir(v.x,v.y);return interact(v)}
+    dir=faceDir(v.x,v.y);return interact(v)
   }
   if(nearest?.kind==='wild'&&distance(s.x,s.y,nearest)===0&&!dest)return encounter(nearest.n)
-  if(cell.tile==='tall'&&!dest&&s.zone){
+  if(cell.tile==='tall'&&!dest&&(s.zone||map.pass)){
     encounterSteps++
     if(encounterSteps>=3&&(Math.random()<.26||encounterSteps>=7)){
-      const pack=wildGroups[s.zone],unknown=pack.filter(i=>!own(i))
+      const pack=wildGroups[map.pass?Math.min(4,map.pass):s.zone],unknown=pack.filter(i=>!own(i))
       return encounter(shuffled(unknown.length?unknown:pack)[0])
     }
   }
@@ -274,7 +287,7 @@ function render(now){
     dot(x+Math.floor(t/6)+Math.round(Math.sin(t/3)),y-Math.floor(t),1+Math.floor(t/8),2+Math.floor(t/12),'#fffbdf')
   }
   ctx.globalAlpha=1
-  if(!map.room){
+  if(map===outdoors){
     for(const [a,b,c] of [[44,66,'#ffd22e'],[55,77,'#fd8dbe'],[46,42,'#85e6ff'],[49,49,'#ff9f56'],[19,79,'#ff88b2'],[86,82,'#fcde43']]){
       const t=time/1200+a,x=16*a+Math.round(19*Math.cos(t)),y=16*b+Math.round(8*Math.sin(t*2))
       if(!visible(x,y))continue
@@ -308,6 +321,7 @@ function render(now){
   for(const v of spots){
     let x=v.x*16+8,y=v.y*16+14
     if(!visible(x,y))continue
+    if(map.pass)drawPassSpot(v,x,y,cycle)
     if(v.kind==='gate')trailGate(brush,x,y,v.z,cycle)
     if(v.kind==='chest')PX.treasure(brush,x,y)
     if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&!done(v)&&distance(s.x,s.y,v)>1&&(v.key==='resident'?'quest':v.key==='coach'||v.key==='leader'||v.key==='boss')])
@@ -329,6 +343,10 @@ function render(now){
   for(const [x,y,img,sz,alert] of people.sort((a,b)=>a[1]-b[1])){
     draw(x,y,img,sz,alert)
     const cell=map.at(Math.floor(x/16),Math.floor(y/16))
+    if(map.pass===4&&cell?.tile==='water'){
+      dot(x,y-3,11,4,'#42a7de');r(x-9,y-5,18,2,'#e0ffff')
+      r(x-12,y-3,4,1,'white');r(x+9,y-4,4,1,'white')
+    }
     if(cell?.tile==='tall'){
       const c=PX.leaves[cell.z]
       for(let a=-7;a<=7;a+=3){
@@ -367,7 +385,7 @@ view.onclick=e=>{
   const hit=spots.filter(v=>{
     if(!available(v)||v.kind==='road')return false
     const dx=Math.abs(v.x*16+8-X),dy=v.y*16+14-Y
-    return dx<=(v.kind==='door'?41:13)&&dy>=-2&&dy<=(v.kind==='door'?66:v.kind==='npc'||v.kind==='gate'?33:21)
+    return dx<=(v.kind==='door'?41:13)&&dy>=-2&&dy<=(v.kind==='door'?66:['npc','gate','finish','lock'].includes(v.kind)?38:21)
   }).sort((a,b)=>b.y-a.y)[0]
   if(hit)route(hit.x,hit.y,hit)
   else if(map.at(x,y)&&x>=0&&x<map.W)route(x,y)
@@ -395,7 +413,7 @@ window.addEventListener('blur',stop)
 window.addEventListener('resize',()=>{size();if(battle)battleScene();else if(popup.open)render(performance.now())})
 $('talk').onclick=()=>interact(nearest)
 $('place').onclick=directory
-$('goal').onclick=()=>map.trail?trailMenu():quest()
+$('goal').onclick=()=>map.pass?nextPassStop():map.trail?trailMenu():quest()
 $('atlas').onclick=atlas
 $('badges').onclick=record
 $('dex').onclick=dex
@@ -403,6 +421,8 @@ $('party').onclick=team
 $('bag').onclick=()=>bag()
 $('settings').onclick=settings
 const acts={
+  followRoad(){goBack();nextPassStop()},roadInfo:passInfo,depart:beginPass,solvePass,
+  league(){if(!hasPass(5))return passInfo(5);travel(0);enterRoom(outdoors.spots.find(v=>v.key==='star'))},
   trail:z=>s.trail&&s.zone===z?trailMenu():openTrail(z),retryTrail:()=>openTrail(s.zone,s.trail.floor),
   routes:()=>box('보석을 찾아서',trailList()),leaveTrail,chop,undoPush,
   stamps:trainerLog,track:findTrainer,accept:acceptJob,complete:completeJob,visit:findResident,safe:()=>openSafe(),keyhole,fish:fishing,pull,book:skillBook,equip,

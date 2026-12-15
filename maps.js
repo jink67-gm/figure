@@ -127,8 +127,8 @@ function makeLand(){
   }
   // Road markers are real destinations for touch navigation.
   for(const [a,b,x,y,dx,dy] of [[0,1,48,59,0,-1],[1,4,48,29,0,-1],[0,2,66,74,1,0],[0,3,31,74,-1,0]]){
-    obj('road',areas[b]+' 가는 길',x+dx*3,y+dy*3,b,'road',a)
-    obj('road',areas[a]+' 가는 길',x-dx*3,y-dy*3,a,'road',b)
+    obj('road',areas[b]+' 가는 길',x-dx*3,y-dy*3,b,'road',a)
+    obj('road',areas[a]+' 가는 길',x+dx*3,y+dy*3,a,'road',b)
   }
   // Sculpt individual routes. The clinic and the league sit on the banks of the town stream.
   fill(47,23,3,12,'path')

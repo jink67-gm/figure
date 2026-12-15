@@ -109,6 +109,8 @@ const routesByZone=[null,
 #~#~#~~S~~~~~~~`]
 ]
 function openTrail(z,floor=0){
+  if(!hasPass(z))return passInfo(z)
+  s.pass=null
   goBack()
   s.zone=z;s.room=null
   s.trail={floor,cut:[],rocks:[],slide:null,undo:[]}
@@ -122,7 +124,7 @@ function openTrail(z,floor=0){
 function trailList(){
   return '<h3>비밀 탐험로</h3>'+[1,2,4,3].map(z=>{
     const [name,skill]=routesByZone[z]
-    return btn('trail:'+z,'<span>'+(s.seals?.includes(z)?'★ ':'')+name+'<small>'+areas[z]+' · '+skill+'</small></span>'+(s.trail&&s.zone===z?'계속':'입장')+' ›','row')
+    return btn('trail:'+z,'<span>'+(s.seals?.includes(z)?'★ ':'')+name+'<small>'+areas[z]+' · '+skill+'</small></span>'+(!hasPass(z)?'잠김':s.trail&&s.zone===z?'계속':'입장')+' ›','row')
   }).join('')
 }
 function trailMenu(){
