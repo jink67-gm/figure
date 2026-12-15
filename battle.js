@@ -159,22 +159,49 @@ function signature(id,x,y,dx,dy){
     ],{duration:510,delay:j*17}).onfinish=()=>token.remove()
   }
 }
-function impact(player,heavy,hit){
+// Move the two sprites along the line between their feet. Keep the status
+// panels and ground fixed, and preserve the player's horizontal reflection.
+function attackMotion(src,target,a,r,heavy,hit,contact){
+  const dx=r.left+r.width/2-a.left-a.width/2,dy=r.top+r.height/2-a.top-a.height/2
+  const distance=Math.max(1,Math.hypot(dx,dy))
+  const reach=reduce?Math.min(12,a.width*.075):Math.min(distance*.35,a.width*(heavy?.76:.6))
+  const ux=dx/distance,uy=dy/distance
+  const hop=reduce?0:Math.min(a.height*.09,26)
+  function pose(el,offset,along,up=0,light=1){
+    const x=Math.round(ux*along),y=Math.round(uy*along-up)
+    const flip=el.parentElement.id==='mine'?-1:1
+    return {offset,transform:'translate('+x+'px,'+y+'px) scaleX('+flip+')',filter:'brightness('+light+')',easing:'ease-in-out'}
+  }
+  const duration=contact+(reduce?160:290),at=contact/duration
+  src.animate([
+    pose(src,0,0),
+    pose(src,at*.42,-reach*.17,-hop*.16),
+    pose(src,at,reach,hop),
+    pose(src,at+(1-at)*.74,reach*.09,hop*.23),
+    pose(src,1,0)
+  ],{duration})
+  const push=reduce?4:Math.min(r.width*.12,hit?(heavy?36:26):8)
+  target.animate([
+    pose(target,0,0),
+    pose(target,.24,push,0,reduce?1.12:hit?1.9:1.3),
+    pose(target,.65,-push*.15),
+    pose(target,1,0)
+  ],{duration:reduce?155:295,delay:contact})
+}
+function impact(player,heavy,hit,contact){
   const el=$(player?'theirs':'mine').querySelector('canvas')
   const src=$(player?'mine':'theirs').querySelector('canvas')
   const a=src.getBoundingClientRect(),r=el.getBoundingClientRect()
   const x=r.left+r.width*.5,y=r.top+r.height*.5
   const color=elements[typeOf(player?s.lead:battle.id)]
+  attackMotion(src,el,a,r,heavy,hit,contact)
   if(reduce)return
   const mark=document.createElement('b')
   mark.className='hitNum'
   mark.textContent=hit?'−'+hit:'방어!'
   mark.style.cssText='left:'+x+'px;top:'+y+'px;color:'+(heavy?'#ffdc48':'white')
   document.body.append(mark)
-  animate(mark,[{opacity:0},{opacity:1,offset:.25},{marginTop:'-55px',opacity:1}],620)
-  setTimeout(()=>mark.remove(),620)
-  animate(src,[{marginLeft:'0px'},{marginLeft:(player?34:-34)+'px'},{marginLeft:'0px'}],300)
-  animate(el,[{filter:'none'},{filter:'brightness(3)',marginLeft:(player?10:-10)+'px'},{filter:'none'}],390)
+  mark.animate([{opacity:0},{opacity:1,offset:.12},{marginTop:'-50px',opacity:0}],{duration:440,delay:contact,fill:'backwards'}).onfinish=()=>mark.remove()
   if(heavy&&hit)return signature(player?s.lead:battle.id,x,y,a.left+a.width/2-x,a.top+a.height/2-y)
   for(let j=0;j<3;j++){
     const token=document.createElement('i')
@@ -182,7 +209,7 @@ function impact(player,heavy,hit){
     token.style.cssText='background:'+color+';left:'+x+'px;top:'+y+'px'
     document.body.append(token)
     const dx=a.left+a.width/2-x,dy=a.top+a.height/2-y
-    token.animate([{translate:dx+'px '+dy+'px'},{translate:dx/2+'px '+(dy/2+(j%5-2)*30)+'px',rotate:'90deg'},{translate:'0px 0px',scale:1.6,opacity:0}],{duration:320,delay:j*14}).onfinish=()=>token.remove()
+    token.animate([{translate:dx+'px '+dy+'px'},{translate:dx/2+'px '+(dy/2+(j%5-2)*30)+'px',rotate:'90deg'},{translate:'0px 0px',scale:1.6,opacity:0}],{duration:contact,delay:j*14}).onfinish=()=>token.remove()
   }
 }
 async function playTurn(i){
@@ -190,7 +217,7 @@ async function playTurn(i){
   if(!b||b.busy||!b.live||popup.open||i===3&&b.energy<4||i===2&&b.guarded||i===4&&(!s.juice||own(id).hp===maxHP(id)))return
   const d=intent(),ult=i===3,guard=i===2,heal=i===4
   const hit=damage(i),title=heal?'열매 주스':$('choices').children[i].querySelector('b').textContent
-  const wait=ms=>new Promise(r=>setTimeout(r,reduce&&(!sound||!soundLevel)?0:ms))
+  const wait=ms=>new Promise(r=>setTimeout(r,ms))
   b.busy=true;b.guarded=guard
   $('catchNow').hidden=true
   for(const el of document.querySelectorAll('#game button'))el.disabled=true
@@ -206,17 +233,22 @@ async function playTurn(i){
   b.shield=block
   b.hp=Math.max(0,b.hp-hit)
   $('question').textContent=title+'!　'+(ult?bonuses[id]:guard?'기력 +2':heal?'체력 회복':i===1&&advantage(id,b.id)>1?'효과가 굉장해!':'기력 +1')
-  if(hit)impact(true,ult,hit)
+  const contact=ult?360:180
+  if(hit)impact(true,ult,hit,contact)
   if(!heal)fx(ult?'special':guard?'guard':i===1?'strike':'basic',ult?id:typeOf(id))
+  if(hit)await wait(contact)
   drawBattle()
-  await wait(730)
+  await wait(730-(hit?contact:0))
   if(b.hp){
     const loss=block?0:d.hit
     own(id).hp=Math.max(0,own(id).hp-loss)
     $('question').textContent=b.foe+'의 '+d.name+'!　'+(block?'막아 냈어!':'HP −'+loss)
-    fx(block?'block':d.heavy?'special':b.turn%3===1?'basic':'strike',d.heavy?b.id:typeOf(b.id))
-    impact(false,d.heavy,loss);drawBattle()
-    await wait(710)
+    const counter=d.heavy?360:180
+    fx(block?'block':d.heavy?'special':b.turn%3===1?'basic':'strike',d.heavy?b.id:typeOf(b.id),block?counter/1000:0)
+    impact(false,d.heavy,loss,counter)
+    await wait(counter)
+    drawBattle()
+    await wait(710-counter)
   }
   b.shield=false;b.turn++
   for(const el of document.querySelectorAll('#game button'))el.disabled=false
