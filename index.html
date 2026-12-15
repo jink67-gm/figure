@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#75ceef">
+<title>도형몬 | 입체도형 탐험</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main id="game">
+  <header>
+    <h1 aria-label="도형몬"><span>도</span><span>형</span><span>몬</span><i data-icon="leaf"></i></h1>
+    <button id="location" class="dark" aria-label="탐험 지역 선택"><i data-icon="pin"></i><span id="place"></span><b>▼</b></button>
+    <nav>
+      <button id="dex" class="btn"><i data-icon="book"></i>도감 <span id="count"></span></button>
+      <button id="audio" class="btn square" aria-label="효과음"></button>
+      <button id="help" class="btn square" aria-label="게임 방법">?</button>
+    </nav>
+  </header>
+  <section id="wild" aria-label="야생 도형몬">
+    <div id="actor">
+      <div id="shade"></div>
+      <button id="pet" aria-label="도형몬 살펴보기"><canvas id="monster"></canvas></button>
+      <i data-icon="spark"></i><i data-icon="spark"></i><i data-icon="spark"></i>
+      <div id="name" class="dark"></div>
+    </div>
+  </section>
+  <section id="quiz" class="panel" aria-label="포획 퀴즈">
+    <div class="line">
+      <div id="badge"><i data-icon="gem"></i>포획 퀴즈 <span id="round"></span></div>
+      <div id="lives" role="img"></div>
+      <button id="hint"><i data-icon="bulb"></i>힌트</button>
+    </div>
+    <h2 id="question" aria-live="polite"></h2>
+    <div id="choices"></div>
+    <div id="result" hidden aria-live="polite"></div>
+  </section>
+</main>
+<dialog id="popup" class="panel" aria-labelledby="title"></dialog>
+<script src="art.js"></script>
+<script src="quiz.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
