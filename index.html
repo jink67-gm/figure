@@ -36,10 +36,18 @@
    <div class="fighter" id="mine"><div class="hp"></div><canvas></canvas></div>
    <div class="fighter" id="theirs"><div class="hp"></div><canvas></canvas></div>
   </div>
+  <section id="study" hidden aria-label="상대 도형몬 관찰">
+    <div class="subject"><div id="who" class="dark"></div><canvas id="subject"></canvas></div>
+    <div id="lens">
+      <span>몸통 관찰</span>
+      <canvas id="solid" width="680" height="460" tabindex="0" aria-label="드래그하거나 방향키로 몸통을 돌려 보세요"></canvas>
+      <div id="angles"><button>앞</button><button>뒤</button><button>밑면</button></div>
+    </div>
+  </section>
   <section id="quiz" class="panel" aria-label="도형 대결">
     <div class="line">
       <div id="badge"></div>
-      <button id="switch">교체</button><button id="heal"></button>
+      <button id="tech" hidden>기술</button><button id="switch">교체</button><button id="heal"></button>
       <button id="hint"><i data-icon="bulb"></i>힌트</button>
     </div>
     <h2 id="question" aria-live="polite"></h2>
@@ -55,6 +63,7 @@
 <script src="art.js"></script>
 <script src="quiz.js"></script>
 <script src="game.js"></script>
+<script src="adventure.js"></script>
 <script src="music.js"></script>
 <script src="world.js"></script>
 <script src="arena.js"></script>

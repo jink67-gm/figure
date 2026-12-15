@@ -48,7 +48,7 @@ const distance=(x,y,v)=>Math.abs(v.x-x)+Math.abs(v.y-y)
 function updateTalk(){
   nearest=s.lead===null?null:spots.filter(v=>available(v)&&distance(s.x,s.y,v)<=1).sort((a,b)=>distance(s.x,s.y,a)-distance(s.x,s.y,b))[0]
   $('talk').hidden=!nearest
-  if(nearest)$('talk').textContent=nearest.label+' ▶'
+  if(nearest)$('talk').textContent=spotName(nearest)+' ▶'
 }
 // Shortest walkable path, avoiding buildings, river banks, fences and characters.
 function plan(x,y,goal=null){
@@ -100,10 +100,13 @@ function interact(v){
   stop();if(v.kind==='npc')fx('select')
   if(v.kind==='door')return enterRoom(v)
   if(v.key==='exit')return exitRoom()
-  if(v.key==='road')return
+  if(v.key==='road')return travel(v.n)
   if(v.key==='leader')return challenge(v.n)
   if(v.key==='store')return bag(true)
-  if(v.key==='guide')return directory()
+  if(v.key==='guide'){
+    const target=spots.find(o=>o.z===v.z&&(v.z===3?o.key==='resident':o.key==='road'&&o.n===[1,0,0,0,1][v.z]))
+    return box(v.label,'<p>'+['북쪽 꽃길을 따라 새싹 초원으로!','남쪽 숲길을 따라 별빛 마을로!','왼쪽 길을 따라 다리를 건너면 별빛 마을이야.','남쪽 나무 부두 끝에 낚시꾼 나루가 있어. 마을은 북쪽 길에서 오른쪽 다리를 건너면 돼.','남쪽 계단을 내려가면 새싹 초원이야.'][v.z]+'</p>'+primary('seek:'+spots.indexOf(target),v.z===3?'부두로 걷기':target.label)+' '+btn('close','닫기'))
+  }
   if(v.key==='chest'){
     if(s.loot.includes(v.z))return
     s.loot.push(v.z);s.coins+=30;s.candy++;s.juice++
@@ -112,15 +115,17 @@ function interact(v){
     return PX.treasure(PX.pen($('prizeBox')),10,14)
   }
   if(v.key==='wild')return encounter(v.n)
-  if(v.key==='coach'||v.key==='boss'){
-    const cave=v.key==='boss'
-    return box(cave?'수정 동굴의 수호자':'친선 대결',face(v.person||v.n)+'<p>'+(cave?'동굴 속 진화한 도형몬 두 마리와 대결해 볼래?':'같이 훈련하자! 대결에서 이기면 경험치와 코인을 줄게.')+'</p>'+btn('close','나중에')+' '+primary(cave?'cave':'coach','대결 시작'))
-  }
+  if(v.key==='resident')return resident(v.z)
+  if(v.key==='coach'||v.key==='boss')return challengeTrainer(v)
   acts[v.key]?.()
+}
+function spotName(v){
+  if(v.key==='resident'&&v.z===3&&s.jobs[0]===1)return '편지 전하기 · 나루'
+  return (done(v)?'✓ ':'')+(v.key==='leader'&&done(v)?gyms[v.n].name+' · 대화':v.label)
 }
 function directory(){
   if(s.lead===null)return
-  box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,(v.key==='wild'?art(v.n):'')+'<span>'+v.label+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
+  box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,(v.key==='wild'?art(v.n):'')+'<span>'+spotName(v)+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
 }
 function atlas(){
   box('탐험 지도','<p class="note">마을 북쪽은 초원, 서쪽은 호수, 동쪽은 산길이야.<br>초원 북쪽 길은 수정 봉우리로 이어져.</p>'+areas.map((p,i)=>btn('travel:'+i,'<canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?gyms[i-1].type+' · 권장 Lv.'+gyms[i-1].lv:'회복소 · 상점 · 별빛 리그')+'</small></span><em>'+(s.zone===i?'현재':s.won.includes(i-1)?'★ 이동':'이동')+'</em>','row zone')).join(''))
@@ -235,14 +240,15 @@ function render(now){
     if(alert){
       let j=y-46+cycle%2
       box(x-5,j,11,13,'#ffffec');r(x-2,j+12,4,2,'#252437');r(x-1,j+12,2,1,'white')
-      r(x-1,j+2,3,5,'#e44934');r(x,j+7,1,1,'#e44934');r(x-1,j+9,3,2,'#e44934')
+      if(alert==='quest')brush.stamp(x-3,j+2,['.xxxxx.','xx...xx','....xx.','...xx..','..xx...','.......','..xx...','..xx...'],{x:'#2165a4'})
+      else {r(x-1,j+2,3,5,'#e44934');r(x,j+7,1,1,'#e44934');r(x-1,j+9,3,2,'#e44934')}
     }
   }
   for(const v of spots){
     let x=v.x*16+8,y=v.y*16+14
     if(!visible(x,y))continue
     if(v.kind==='chest')PX.treasure(brush,x,y)
-    if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&(v.key==='coach'||v.key==='leader'||v.key==='boss')])
+    if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&!done(v)&&distance(s.x,s.y,v)>1&&(v.key==='resident'?'quest':v.key==='coach'||v.key==='leader'||v.key==='boss')])
     if(v.kind==='wild')people.push([x,y,mini(v.n),3+Math.abs(2-((cycle+v.x)%4))])
     if(v.kind==='exit'){
       r(x-1,y-7,3,5,'#fff7ac');for(let j=0;j<4;j++)r(x-3+j,y-3+j,7-j*2,1,'#fff7ac')
@@ -316,7 +322,7 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('keyup',e=>keys.delete(directions[e.code]))
 window.addEventListener('blur',stop)
-window.addEventListener('resize',()=>{size();if(battle)battleScene()})
+window.addEventListener('resize',()=>{size();if(battle)battleScene();else if(popup.open)render(performance.now())})
 $('talk').onclick=()=>interact(nearest)
 $('place').onclick=directory
 $('goal').onclick=quest
@@ -327,9 +333,10 @@ $('party').onclick=team
 $('bag').onclick=()=>bag()
 $('settings').onclick=settings
 const acts={
+  stamps:trainerLog,track:findTrainer,accept:acceptJob,complete:completeJob,visit:findResident,safe:()=>openSafe(),keyhole,fish:fishing,pull,book:skillBook,equip,
   close:goBack,team,inspect,record,quest,atlas,bag:()=>bag(),recover,shop:()=>bag(true),buy,use,
   pick(id){
-    box(names[id]+'과 함께할까?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'<br><em>'+bonuses[id]+'<br>'+matchup(id)+'</em><br>다른 친구들도 탐험하면서 만날 수 있어.</p>'+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
+    box(names[id]+'과 함께할까?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'<br><em>'+bonuses[id]+'<br>'+matchup(id)+'</em><br>전용 기술 · '+lessons[id][0]+'<br>레벨 5와 10에 진화해.</p>'+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
   },
   choose(id){
     if(s.lead!==null)return
@@ -341,7 +348,7 @@ const acts={
   swap(id){
     if(!own(id)?.hp||s.lead===id)return
     s.lead=id;goBack();fx('swap');fx('cry',id,.16)
-    if(battle){battle.used.add(id);moves()}
+    if(battle)moves()
     else{persist();hud();follower()}
   },
   travel,coach:()=>startFight('coach'),cave:()=>startFight('cave'),gym:i=>startFight('gym',i),

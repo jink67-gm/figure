@@ -7,7 +7,7 @@ const shapes=names.map((name,id)=>{
   const area=id<4?0:id<8?1:2
   const solid=(n?numbers[n]+'각':'원')+(point?'뿔':'기둥')
   const base=n?numbers[n]+'각형':'원'
-  const faces=n+(point?1:2),edges=n*(point?2:3),vertices=point?n+1:n*2
+  const faces=n?n+(point?1:2):null,edges=n?n*(point?2:3):null,vertices=point?n+1:n*2
   const facts=n?'면 '+faces+'개　모서리 '+edges+'개　꼭짓점 '+vertices+'개':
     point?'밑면 1개　꼭짓점 1개　굽은 옆면':'밑면 2개　꼭짓점 0개　굽은 옆면'
   return {name,id,n,area,point,base,solid,faces,edges,vertices,facts}
@@ -66,10 +66,11 @@ function questions(m){
 }
 
 // Orthographic projection. Dashed lines show the edges behind the solid.
-function model(el,m){
+function model(el,m,onRotate){
   let angle=.38,tilt=.42,start
   const ctx=el.getContext('2d')
   const N=m.n||96, r=76, h= m.point?124:105
+  let flat=false
   function draw(){
     const co=Math.cos(tilt),si=Math.sin(tilt)
     const a=i=>angle+(i-.5)*Math.PI*2/N
@@ -81,6 +82,12 @@ function model(el,m){
       ctx.beginPath();pts.forEach(([x,y])=>ctx.lineTo(x,y))
       if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
       if(stroke){ctx.setLineDash(dashed?[4,5]:[]);ctx.strokeStyle=stroke;ctx.lineWidth=dashed?1.5:2.3;ctx.stroke()}
+    }
+    if(flat){
+      const ring=Array.from({length:N},(_,i)=>[170+94*Math.sin(i*Math.PI*2/N),115-94*Math.cos(i*Math.PI*2/N)])
+      path(ring,'#79dfad','#164b63')
+      if(m.n)for(const [x,y] of ring){ctx.fillStyle='#164b63';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()}
+      return
     }
     const front=bottom.map((_,i)=>Math.cos(a(i)+Math.PI/N)*co+(m.point?r*Math.cos(Math.PI/N)*si/h:0)>0)
     const edge='#164b63'
@@ -112,8 +119,12 @@ function model(el,m){
   if(m.point)tilt=-.48
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY]}
   el.onlostpointercapture=()=>start=null
-  const rotate=(x,y)=>{angle+=x*.016;tilt=Math.min(1.53,Math.max(-1.53,tilt+y*.015));draw()}
+  const rotate=(x,y)=>{flat=false;angle+=x*.016;tilt=Math.min(1.53,Math.max(-1.53,tilt+y*.015));draw();onRotate?.(Math.cos(angle-.38)<0?1:0,true)}
   el.onpointermove=e=>{if(start){rotate(e.clientX-start[0],e.clientY-start[1]);start=[e.clientX,e.clientY]}}
   el.onkeydown=e=>{const d={ArrowLeft:[-15,0],ArrowRight:[15,0],ArrowUp:[0,-15],ArrowDown:[0,15]}[e.key];if(d){e.preventDefault();rotate(...d)}}
   draw()
+  return view=>{
+    angle=.38+(view===1?Math.PI:0);tilt=m.point?-.48:.42
+    flat=view===2;draw();onRotate?.(view,false)
+  }
 }

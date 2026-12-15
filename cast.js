@@ -4,6 +4,12 @@ function traveler(id,dir=0,step=0,blink=false){
   const player=id===6,prof=id===9,back=dir===1,side=dir>=2
   const ink='#261e34',w='#fff9de',skin='#ffcd92',shadow='#e79567'
   const colors={
+    27:['#b53b43','#f77463','#ffc65e','#522c4d','#9c5574'],
+    28:['#224b33','#45ae5c','#ddfc5a','#583320','#bd7432'],
+    29:['#87532a','#c98032','#ffc85d','#39283a','#784653'],
+    30:['#295590','#389ddb','#6ef1ed','#282c52','#6154ac'],
+    31:['#55328a','#bb72ed','#ffe3a3','#512d64','#7766aa'],
+    32:['#353b50','#56647e','#5ee7ed','#213849','#3c748a'],
     6:['#195878','#2482a0','#73d0dc','#3b293c','#744348'],
     9:['#91adbb','#dcecf0','#fffce8','#b4bfca','#fbfff1'],
     3:['#19584a','#3db364','#a2e873','#30294b','#71544b'],
@@ -82,6 +88,41 @@ function traveler(id,dir=0,step=0,blink=false){
     if(id===20){box(6,2,14,5,'#ffd44a');for(let x of [6,12,17])box(x,0,3,5,'#ffcb37')}
     else if([3,17,19,21].includes(id)){dot(6,7,3,3,dark);dot(6,7,2,2,light);r(6,6,1,2,w)}
     else{box(5,6,16,3,cloth);r(6,7,9,1,light)}
+  }
+  if(id===27){
+    for(const x of [2,20]){dot(x+1,9,3,5,hair);box(x,6,4,4,cloth)}
+    r(5,6,15,1,light);box(15,5,5,5,'#ffe875')
+  }
+  if(id===28){
+    box(4,3,16,5,dark);box(3,6,20,4,cloth)
+    stamp(14,0,['....yy','..yygy','.yygy.','ygyy..','yy....'],{y:light,g:dark})
+  }
+  if(id===29){
+    box(4,2,17,8,cloth);box(1,7,23,4,light);box(9,3,7,7,dark)
+    dot(12,6,2,2,'#fff6de');box(18,17,6,10,'#b5543a')
+  }
+  if(id===30){
+    box(2,13,4,10,tint);box(19,13,4,10,tint)
+    for(const x of [5,13]){box(x,4,8,6,light);r(x+1,5,3,2,w)}
+    r(9,18,9,2,cloth)
+  }
+  if(id===31){
+    box(5,2,16,7,cloth);dot(12,2,3,2,light)
+    box(3,6,20,4,'#f9ebff');r(8,18,11,3,light);r(17,19,3,6,light)
+  }
+  if(id===32){
+    box(3,2,19,13,dark);box(4,4,17,9,cloth);box(4,10,17,6,hair)
+    for(const x of [8,15])r(x,12,3,2,light)
+    stamp(10,3,['..c..','.cwc.','ccwcc','.ccc.','..c..'],{c:light,w})
+  }
+  if(id>=22&&id<=26){
+    const hat=['#fc7542','#db5790','#f9bf38','#42b8cd','#9674db'][id-22]
+    box(5,1,16,7,hat);box(3,6,20,4,hat);r(6,3,11,1,w)
+    if(id===22){box(11,3,5,4,w);box(12,21,9,6,'#efaa57');line(7,18,13,23,ink,2)}
+    if(id===23){dot(18,5,4,4,'#fff3ce');dot(18,5,2,2,'#ffb82a')}
+    if(id===24){box(9,1,8,8,'#695257');box(10,2,6,6,'#fffbd1')}
+    if(id===25){line(3,2,15,4,ink);line(3,3,3,11,ink);box(1,11,5,6,'#ff7655')}
+    if(id===26){stamp(10,2,['..x..','xxxxx','.xxx.','.x.x.'],{x:'#ffea76'});box(5,10,7,6,'#c4e7ff');box(14,10,7,6,'#c4e7ff')}
   }
   return a
 }

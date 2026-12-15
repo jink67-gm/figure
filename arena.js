@@ -83,8 +83,8 @@ function battleScene(){
       for(let i=0;i<h-ground;i+=12)PX.bush(PX.pen(canvas),x+rng(8)-4,ground+i,z)
     }
   }
-  for(let id of ['mine','theirs']){
-    const el=$(id).querySelector('canvas')
+  for(let id of battle.live?['mine','theirs']:['subject']){
+    const el=id==='subject'?$(id):$(id).querySelector('canvas')
     const rect=el.getBoundingClientRect()
     const x=Math.round((rect.left+rect.width/2-bounds.left)/scale)
     const y=Math.round((rect.bottom-bounds.top-rect.height*.075)/scale)

@@ -9,7 +9,7 @@ const locations=[
  [[-6,5],[7,4],[-6,-4],[6,-6]]
 ]
 function makeLand(){
-  const W=98,H=90,all=[],spots=[],rng=PX.rand(236),at=(x,y)=>all[y*W+x]
+  const W=98,H=108,all=[],spots=[],rng=PX.rand(236),at=(x,y)=>all[y*W+x]
   const decor=[],foam=[],smoke=[],grass=[],lantern=[]
   function zone(x,y){return y<29?4:y<59?1:x<31?3:x>65?2:0}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)all.push({x,y,z:zone(x,y),tile:'wood'})
@@ -75,7 +75,7 @@ function makeLand(){
       rect(-9,-3,1,2,'bush')
       rect(8,6,1,2,'bush')
       add('quest','솔 박사',-1,0,9)
-      add('coach','수련생 하나',-10,1,15)
+      add('coach',trainers[0].name,-10,1,27)
       add('guide','초원 표지판',2,-6,0,'sign')
       add('chest','마을 보물상자',7,9,0,'chest')
     }else{
@@ -94,7 +94,7 @@ function makeLand(){
         }
       }
       const coach=i===3?[-3,5]:[3,1]
-      add('coach','길 위의 도전자',...coach,[0,1,16,10,12][i])
+      add('coach',trainers[i].name,...coach,27+i)
       add('chest','보물상자',i===3?7:6,9,0,'chest')
       wildGroups[i].forEach((id,j)=>{
         const [x,y]=locations[i][j]
@@ -105,7 +105,8 @@ function makeLand(){
         rect(u,8,4,1,'flowers')
         if(i!==3)rect(u,2,4,1,'fence')
       }
-      add('guide','이정표',2,7,2,'sign')
+      if(i===2)add('guide','별빛 마을 ←',-6,-1,3,'sign')
+      else add('guide',i===3?'달빛 부두 ↓':i===4?'새싹 초원 ↓':'별빛 마을 ↓',2,7,2,'sign')
     }
   }
   // Connect the four roads to the village. Northern trail goes around the first gym.
@@ -162,6 +163,10 @@ function makeLand(){
   fill(17,78,8,2,'flowers');fill(18,80,5,2,'tall')
   fill(21,76,4,2,'water');fill(6,74,3,1,'lilies')
   fill(18,76,3,1,'wood');fill(7,68,3,1,'wood')
+  // The lakeside sign leads to a working pier.
+  fill(7,84,14,8,'water')
+  fill(13,82,3,2,'path');fill(13,84,3,4,'bridgeV')
+  fill(16,83,6,1,'path')
   // Two tiers of crystals and a split path on the summit.
   fill(38,13,21,3,'lawn')
   fill(39,14,18,1,'path');fill(46,12,5,6,'path')
@@ -171,6 +176,11 @@ function makeLand(){
   fill(39,16,5,1,'rock');fill(52,16,5,1,'rock')
   fill(39,17,3,5,'wood');fill(55,17,3,5,'wood')
   fill(47,20,3,2,'stairs')
+  // The late rock pass may cross a spawn. Keep every encounter walkable.
+  for(const v of spots)if(v.kind==='wild')at(v.x,v.y).tile='tall'
+  for(const [i,[x,y]] of [[53,75],[45,46],[79,74],[14,87],[45,17]].entries()){
+    obj('resident',neighbors[i].name,x,y,22+i)
+  }
   for(const cell of all){
     cell.walk=!cell.blocked&&['bridge','bridgeV','tall','stairs','flowers','lawn','path'].includes(cell.tile)
     if(cell.tile==='tall')grass.push(cell)
@@ -340,7 +350,7 @@ function roomMap(building){
       for(let j=0;j<3;j++)at(x+j,y).walk=false
     }
   }
-  const npc=gym?gyms[n].face:cave?12:key==='shop'?16:9
+  const npc=gym?gyms[n].face:cave?32:key==='shop'?16:9
   const action=gym?'leader':cave?'boss':key==='shop'?'store':'recover'
   spots.push({key:action,label:gym?gyms[n].name+' 대결':cave?'동굴 수호자':key==='shop'?'상점 주인':'쉬어 가기',x:9,y:5,n,kind:'npc',person:npc,z})
   at(9,5).walk=false

@@ -1,18 +1,20 @@
 function challenge(i){
   const gym=gyms[i]
+  if(s.won.includes(i))return box(gym.name,face(gym.face)+'<p>대결 완료 · '+gym.badge+(i===4?' 타이틀':' 배지')+'</p><p>'+(i===4?'도감을 완성하고 주민들의 의뢰에도 도전해 봐!':gym.quote+' 이제 다음 모험으로 떠나 봐!')+'</p>'+primary('quest','모험 일지'))
   if(i===4&&badges()<4)return box('별빛 리그',face(gym.face)+'<p>나는 챔피언 노바야. 네 체육관의 배지를 모두 모으면 나와 대결할 수 있어!</p>'+primary('record','배지 확인'))
-  box((i===4?'챔피언 ':'관장 ')+gym.name,face(gym.face)+'<p>'+gym.quote+'</p><div class="stats">'+gym.type+' · Lv.'+gym.lv+'<div class="lineage">'+gym.team.map(id=>art(id,gym.lv)).join('')+'</div></div><p>'+medal(i)+' '+(s.won.includes(i)?'다시 도전하기':gym.badge+(i===4?' 타이틀':' 배지'))+'</p>'+btn('close','나중에')+' '+primary('gym:'+i,'대결 시작'))
+  box((i===4?'챔피언 ':'관장 ')+gym.name,face(gym.face)+'<p>'+gym.quote+'</p><div class="stats">'+gym.type+' · Lv.'+gym.lv+'<div class="lineage">'+gym.team.map(id=>art(id,gym.lv)).join('')+'</div></div><p>'+medal(i)+' '+(gym.badge+(i===4?' 타이틀':' 배지'))+'</p>'+btn('close','나중에')+' '+primary('gym:'+i,'대결 시작'))
 }
 function startFight(kind,n){
   if(battle||s.lead===null)return
-  if(kind==='gym'&&n===4&&badges()<4)return challenge(4)
+  if(kind==='gym'&&(s.won.includes(n)||n===4&&badges()<4))return challenge(n)
+  const z=s.zone,gym=kind==='gym'?gyms[n]:null,wild=kind==='wild'
+  const trainer=kind==='coach'?z:kind==='cave'?5:null
+  if(trainer!==null&&s.cleared.includes(trainer))return notice('대결 완료','이미 이긴 상대야. 다른 곳에서 새 도전자를 만나 봐!')
   goBack();stop();persist()
-  const z=s.zone, gym=kind==='gym'?gyms[n]:null
-  const wild=kind==='wild'
-  const roster=gym?gym.team:wild?[n]:kind==='cave'?[5,7]:[shuffled(wildGroups[z].length?wildGroups[z]:[0,1,2])[0]]
-  const l=gym?gym.lv:kind==='cave'?5:Math.max(1,2*z-1)
-  const label=gym?(n===4?'챔피언 ':'관장 ')+gym.name:wild?'야생 도형몬':kind==='cave'?'동굴의 수호자':'친선 대결'
-  battle={kind,n,roster,l,index:0,energy:0,round:0,live:false,busy:false,used:new Set([s.lead]),label,wild,gym}
+  const roster=gym?gym.team:wild?[n]:trainers[trainer].team
+  const l=gym?gym.lv:wild?Math.max(1,2*z-1):trainers[trainer].lv
+  const label=gym?(n===4?'챔피언 ':'관장 ')+gym.name:wild?'야생 도형몬':trainers[trainer].name
+  battle={kind,n,roster,l,index:0,energy:0,round:0,live:false,busy:false,used:new Set(),cooldown:0,label,wild,gym,trainer}
   $('world').hidden=true;$('game').hidden=false;$('toast').hidden=true
   window.scrollTo(0,0)
   syncTrack();enemy()
@@ -26,10 +28,27 @@ function enemy(){
   if(b.live)return moves()
   const bank=questions({...shapes[b.id],name:b.foe})
   b.deck=[bank[0],...shuffled(bank.slice(1)).slice(0,2)]
+  studyOpponent()
   nextQuestion()
+}
+function studyOpponent(){
+  const b=battle,m=shapes[b.id],c=$('subject')
+  const views=[...$('angles').children]
+  $('who').textContent='상대 · '+b.foe
+  const update=(view,drag)=>{
+    sprite(c,b.id,stage(b.wild?1:b.l),false,view===1)
+    views.forEach((el,i)=>el.setAttribute('aria-pressed',i===view&&!drag?'true':'false'))
+    c.setAttribute('aria-label',b.foe+(view===1?' 뒷모습':' 앞모습'))
+  }
+  const select=model($('solid'),m,update)
+  views.forEach((el,i)=>el.onclick=()=>select(i))
+  select(0)
 }
 function drawBattle(){
   const b=battle,id=s.lead
+  $('arena').hidden=!b.live
+  $('study').hidden=b.live
+  $('tech').hidden=!b.live
   $('audio').innerHTML='<i>'+icon(sound?'sound':'mute')+'</i>'
   $('encounter').innerHTML=b.label+(b.roster.length>1?' · '+(b.index+1)+'/'+b.roster.length:'')
   if(!b.live)$('badge').innerHTML='배틀 준비　'+(b.round+1)+'/3　◆ '+b.energy
@@ -37,10 +56,11 @@ function drawBattle(){
   $('heal').textContent='♥ 주스 '+s.juice
   $('mine').classList.toggle('shield',!!b.shield)
   $('heal').disabled=b.busy||!s.juice||own(id).hp===maxHP(id)
+  if(!b.live)return
   for(const player of [true,false]){
     const el=$(player?'mine':'theirs'),l=player?level(id):b.l
     const hp=player?own(id).hp:b.hp,max=player?maxHP(id):b.max
-    el.firstChild.innerHTML='<span>'+(player?nick(id):b.foe)+' <small>'+types[typeOf(player?id:b.id)]+' Lv.'+l+'</small></span>'+bar(hp,max)+'<small>HP '+hp+' / '+max+'</small>'
+    el.firstChild.innerHTML='<span><b>'+(player?'내 편':'상대')+'</b> '+(player?nick(id):b.foe)+' <small>Lv.'+l+'</small></span>'+bar(hp,max)+'<small>'+shapes[player?id:b.id].solid+'　HP '+hp+'/'+max+'</small>'
     sprite(el.lastChild,player?id:b.id,stage(!player&&b.wild?1:l))
   }
 }
@@ -53,7 +73,7 @@ function nextQuestion(){
   b.q=b.deck.shift()
   drawBattle()
   const q=b.q
-  $('question').innerHTML=q.text+ '<small style="display:block;font-size:14px;margin-top:6px;color:#177356">정답마다 기력 +1　·　세 문제 뒤 기술 배틀!</small>'
+  $('question').innerHTML=q.text+ '<small style="display:block;font-size:14px;margin-top:6px;color:#177356">정답마다 기력 +1　·　몸통을 돌려 봐!</small>'
   $('choices').replaceChildren()
   q.options.forEach((option,i)=>{
     const btn=document.createElement('button')
@@ -93,7 +113,9 @@ function damage(i){
   const b=battle,id=s.lead,L=level(id)
   const base=12+2*L
   const mul=advantage(id,b.id)
-  const hit=i===0?base:i===1?Math.round((base+2)*mul):i===3?id===7?base*3:Math.round((base*1.7+4)*mul)+(id===4?12:id===9?7:0):0
+  const move=lesson(id,inUse(b,id))
+  const first=Math.round(base*move.factor*(move.finish&&b.hp<=b.max/2?1.7:1))+(move.extra||0)
+  const hit=i===0?first:i===1?Math.round((base+2)*mul):i===3?id===7?base*3:Math.round((base*1.7+4)*mul)+(id===4?12:id===9?7:0):0
   return hit*(b.power?2:1)
 }
 function intent(){
@@ -115,11 +137,12 @@ function moves(){
   $('badge').innerHTML='기력 <span class="gems">'+('◆'.repeat(b.energy))+'<i>'+('◇'.repeat(4-b.energy))+'</i></span>'
   $('hint').textContent='상성표'
   $('question').innerHTML='<span class="warn '+(d.heavy?'danger':'')+'">'+(d.heavy?'!! ':'')+'상대 예고　'+d.name+'　−'+d.hit+' HP</span>'
+  const k=inUse(b,id),tech=lesson(id,k)
   const opts=[
-    ['몸통박치기','기본 · 기력 +1',damage(0)+' 피해'],
+    [tech.name,(b.cooldown&&equipped(id)!==-1?'대기 '+b.cooldown+'턴':k<0?'기본':k<5?'전용':'의뢰')+' · '+damage(0)+' 피해',tech.desc],
     [strikes[typeOf(id)],types[typeOf(id)]+' ×'+mul+' · 기력 +1',damage(1)+' 피해'],
     ['결계 펼치기','방어 · 기력 +2',b.guarded?'한 턴 대기':'피해 차단'],
-    [skills[id],b.energy<4?'기력 '+(4-b.energy)+' 더 필요':damage(3)+' 피해',bonuses[id]]
+    [skills[id],b.energy<4?'필살기 · 기력 '+(4-b.energy)+' 필요':'필살기 · '+damage(3)+' 피해',bonuses[id]]
   ]
   $('choices').innerHTML=opts.map(([name,detail,power],i)=>'<button class="choice move" '+((i===3&&b.energy<4)||(i===2&&b.guarded)?'disabled':'')+'><small>'+detail+'</small><b>'+name+'</b><span>'+power+'</span></button>').join('')
   Array.from($('choices').children).forEach((el,i)=>el.onclick=()=>answer(i))
@@ -216,6 +239,8 @@ async function playTurn(i){
   const b=battle,id=s.lead
   if(!b||b.busy||!b.live||popup.open||i===3&&b.energy<4||i===2&&b.guarded||i===4&&(!s.juice||own(id).hp===maxHP(id)))return
   const d=intent(),ult=i===3,guard=i===2,heal=i===4
+  const k=inUse(b,id),useSkill=i===0&&k!==-1,move=lesson(id,k)
+  b.used.add(id)
   const hit=damage(i),title=heal?'열매 주스':$('choices').children[i].querySelector('b').textContent
   const wait=ms=>new Promise(r=>setTimeout(r,ms))
   b.busy=true;b.guarded=guard
@@ -223,8 +248,14 @@ async function playTurn(i){
   for(const el of document.querySelectorAll('#game button'))el.disabled=true
   if(heal)juice()
   if(hit)b.power=false
-  b.energy=ult?(id===1?1:id===9?2:0):Math.min(4,b.energy+(guard?2:heal?0:1))
-  const block=guard||ult&&[0,1,6,8].includes(id)
+  b.energy=ult?(id===1?1:id===9?2:0):Math.min(4,b.energy+(guard?2:heal?0:useSkill?move.charge||1:1))
+  b.cooldown=useSkill?2:Math.max(0,b.cooldown-1)
+  if(useSkill){
+    if(move.boost)b.power=true
+    const recovery=move.drain?Math.floor(Math.min(b.hp,hit)/2):move.heal||0
+    own(id).hp=Math.min(maxHP(id),own(id).hp+recovery)
+  }
+  const block=guard||useSkill&&move.guard===1||ult&&[0,1,6,8].includes(id)
   if(ult){
     const gain=id===2?22:id===5?Math.floor(Math.min(b.hp,hit)/2):id===8?10:0
     own(id).hp=Math.min(maxHP(id),own(id).hp+gain)
@@ -232,15 +263,15 @@ async function playTurn(i){
   }
   b.shield=block
   b.hp=Math.max(0,b.hp-hit)
-  $('question').textContent=title+'!　'+(ult?bonuses[id]:guard?'기력 +2':heal?'체력 회복':i===1&&advantage(id,b.id)>1?'효과가 굉장해!':'기력 +1')
-  const contact=ult?360:180
-  if(hit)impact(true,ult,hit,contact)
-  if(!heal)fx(ult?'special':guard?'guard':i===1?'strike':'basic',ult?id:typeOf(id))
+  $('question').textContent=title+'!　'+(ult?bonuses[id]:guard?'기력 +2':heal?'체력 회복':useSkill?move.desc:i===1&&advantage(id,b.id)>1?'효과가 굉장해!':'기력 +1')
+  const contact=ult||useSkill?360:180
+  if(hit)impact(true,ult||useSkill,hit,contact)
+  if(!heal)fx(ult||useSkill?'special':guard?'guard':i===1?'strike':'basic',ult||useSkill?id:typeOf(id))
   if(hit)await wait(contact)
   drawBattle()
   await wait(730-(hit?contact:0))
   if(b.hp){
-    const loss=block?0:d.hit
+    const loss=block?0:Math.round(d.hit*(1-(useSkill?move.guard||0:0)))
     own(id).hp=Math.max(0,own(id).hp-loss)
     $('question').textContent=b.foe+'의 '+d.name+'!　'+(block?'막아 냈어!':'HP −'+loss)
     const counter=d.heavy?360:180
@@ -261,14 +292,14 @@ async function playTurn(i){
     fx('faint')
     const next=ids().find(k=>own(k).hp>0)
     if(next===undefined)return report('모두 지쳤어!','마을에서 쉬었다가 다시 도전해 보자.','회복소로',()=>finish('lost'))
-    return report(nick(id)+'의 체력이 다했어!',nick(next)+' 출전 준비!','계속',()=>{s.lead=next;b.used.add(next);fx('cry',next);moves()})
+    return report(nick(id)+'의 체력이 다했어!',nick(next)+' 출전 준비!','계속',()=>{s.lead=next;fx('cry',next);moves()})
   }
   moves()
 }
 acts.catch=async()=>{
   const b=battle
   if(!b||!b.live||b.capturing||!b.wild||b.hp>b.max/2||own(b.id))return
-  b.capturing=true;b.busy=true;$('switch').disabled=$('heal').disabled=$('hint').disabled=true;fx('catch')
+  b.capturing=true;b.busy=true;$('tech').disabled=$('switch').disabled=$('heal').disabled=$('hint').disabled=true;fx('catch')
   $('result').hidden=false
   $('result').innerHTML='<strong>'+b.foe+' 포획 중…</strong>'
   if(reduce&&sound&&soundLevel)await new Promise(done=>setTimeout(done,780))
@@ -280,7 +311,7 @@ acts.catch=async()=>{
     await new Promise(done=>setTimeout(done,780))
     token.remove();shrink.cancel()
   }
-  $('switch').disabled=$('heal').disabled=$('hint').disabled=false
+  $('tech').disabled=$('switch').disabled=$('heal').disabled=$('hint').disabled=false
   finish('caught')
 }
 function finish(outcome){
@@ -300,13 +331,15 @@ function finish(outcome){
     persist();build();return
   }
   const caught=outcome==='caught',isNew=b.gym&&!s.won.includes(b.n)
-  const xp=b.gym?72:b.kind==='cave'?55:b.wild?28:35,coins=b.gym?60:b.wild?15:25
+  const xp=b.gym?70:b.kind==='cave'?48:b.wild?24:36,coins=b.gym?60:b.wild?15:25
   s.wins++;s.coins+=coins
   if(isNew)s.won.push(b.n)
-  const growth=[]
+  if(b.trainer!==null&&!s.cleared.includes(b.trainer))s.cleared.push(b.trainer)
+  const growth=[],students=[]
   for(let id of b.used){
-    const msg=grow(id,xp)
-    if(msg)growth.push('<div class="growth">'+art(id,level(id))+'<em>'+msg+'</em></div>')
+    const before=level(id),msg=grow(id,xp)
+    if(msg)growth.push(growthCard(id,before,msg))
+    if(msg.includes('새 기술'))students.push(id)
   }
   if(caught)recruit(b.id,Math.min(b.l,level(s.lead),2))
   persist();build()
@@ -314,12 +347,16 @@ function finish(outcome){
   fx(champ?'champion':isNew?'badge':caught?'caught':'win')
   if(growth.length)fx(growth.some(row=>row.includes('진화'))?'evolve':'level',0,champ?1.27:isNew?.96:.57)
   const title=champ?'별빛 리그 챔피언!':isNew?b.gym.badge+' 배지 획득!':caught?'포획 성공!':'대결 승리!'
-  const picture=isNew?'<div class="awardBadge">'+medal(b.n)+'</div>':art(caught?b.id:s.lead,level(caught?b.id:s.lead),'award')
+  const picture=isNew?'<div class="awardBadge">'+medal(b.n)+'</div>':growth.length&&!caught?'':art(caught?b.id:s.lead,level(caught?b.id:s.lead),'award')
   box(title,picture+(caught?'<h2>'+names[b.id]+' · '+shapes[b.id].solid+'</h2><div class="stats">'+shapes[b.id].facts+'</div>':'')+
     (champ?'<p>네 지역의 배지를 모으고 노바를 이겼어!<br>이제 모든 도형몬의 최종 진화에 도전해 봐.</p>':'')+
-    '<p>출전한 친구마다 경험치 +'+xp+'　'+coin+' +'+coins+'</p>'+growth.join('')+
+    (b.trainer===null?'':'<p>'+trainers[b.trainer].name+' · 대결 완료</p>')+
+    '<p>행동한 친구마다 경험치 +'+xp+'　'+coin+' +'+coins+'</p>'+growth.join('')+
+    (growth.length?'':'<p class="note">'+nick(s.lead)+' · '+xpLabel(s.lead)+'</p>')+
+    students.map(id=>btn('book:'+id,nick(id)+' 기술')).join(' ')+' '+
     (isNew?btn('record','배지 보기'):btn('team','내 친구들'))+' '+primary('close','탐험 계속'))
 }
+$('tech').onclick=()=>skillBook(s.lead)
 $('switch').onclick=team
 $('heal').onclick=()=>playTurn(4)
 const captureButton=document.createElement('button')
@@ -327,7 +364,7 @@ captureButton.id='catchNow';captureButton.hidden=true;captureButton.textContent=
 captureButton.onclick=()=>acts.catch()
 $('switch').before(captureButton)
 $('hint').onclick=()=>{
-  if(battle.live)return box('도형 상성표','<p>도형 기술과 특수기에 적용되는 게임 규칙이야.</p><div class="stats">'+types.map((t,i)=>t+' ▶ '+types[(i+1)%4]).join('<br>')+'</div><p>화살표 방향은 1.5배, 반대는 0.7배야. 나머지는 1배야. 몸통박치기는 상성에 영향을 받지 않아.</p><p>기력 4개로 특수기를 쓸 수 있어. 결계는 한 턴 동안 공격을 막고 기력 2개를 채워. 두 턴 연속으로는 쓸 수 없어.</p><p>주스는 한 턴을 쓰고 교체는 자유로워. 팀은 기력을 공유해.</p>'+primary('close','계속하기'))
+  if(battle.live)return box('도형 상성표','<p>도형 기술과 특수기에 적용되는 게임 규칙이야.</p><div class="stats">'+types.map((t,i)=>t+' ▶ '+types[(i+1)%4]).join('<br>')+'</div><p>화살표 방향은 1.5배, 반대는 0.7배야. 나머지는 1배야. 첫 칸 기술은 상성을 무시하고 기력을 1 이상 얻어. 사용 후 두 턴은 몸통박치기로 바뀌어. 기술 버튼으로 바꿀 수 있어.</p><p>기력 4개로 특수기를 쓸 수 있어. 결계는 한 턴 동안 공격을 막고 기력 2개를 채워. 두 턴 연속으로는 쓸 수 없어.</p><p>주스는 한 턴을 쓰고 교체는 자유로워. 팀은 기력을 공유해.</p>'+primary('close','계속하기'))
   box('도형 힌트','<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려 봐. 초록색 면이 밑면이야.</p><p>'+battle.q.hint+'</p>'+primary('close','대결로 돌아가기'))
   model($('model'),shapes[battle.id])
 }
