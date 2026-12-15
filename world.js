@@ -88,16 +88,16 @@ function travel(z){
 }
 function enterRoom(v){
   s.room=v.key;s.zone=v.z;s.x=9;s.y=11
-  fx('open');changeMap();dir=1
+  fx('door');changeMap();dir=1
 }
 function exitRoom(){
   const v=map.room
   s.room=null;s.x=v.x;s.y=v.y+1
-  fx('open');changeMap()
+  fx('door');changeMap()
 }
 function interact(v){
   if(!v||battle||s.lead===null)return
-  stop();fx('select')
+  stop();if(v.kind==='npc')fx('select')
   if(v.kind==='door')return enterRoom(v)
   if(v.key==='exit')return exitRoom()
   if(v.key==='road')return
@@ -107,7 +107,7 @@ function interact(v){
   if(v.key==='chest'){
     if(s.loot.includes(v.z))return
     s.loot.push(v.z);s.coins+=30;s.candy++;s.juice++
-    persist();build();fx('confirmation')
+    persist();build();fx('loot')
     box('보물상자를 열었어!','<canvas id="prizeBox" width="21" height="16"></canvas><p>별사탕과 열매 주스 1개씩, 30코인을 얻었어.</p>'+primary('bag','가방 확인'))
     return PX.treasure(PX.pen($('prizeBox')),10,14)
   }
@@ -156,6 +156,7 @@ function arrive(){
   const prior={x:s.x,y:s.y}
   s.x=step.x;s.y=step.y;pet=prior;step=null;drawAgain=true
   const cell=map.at(s.x,s.y)
+  stepSound(cell.tile,(s.x+s.y)%2)
   if(cell.z!==s.zone){
     s.zone=cell.z;hud();syncTrack();toast(areas[s.zone]);fx('open');encounterSteps=0
   }
@@ -332,20 +333,20 @@ const acts={
   },
   choose(id){
     if(s.lead!==null)return
-    recruit(id);persist();goBack();build();fx('power-up')
+    recruit(id);persist();goBack();build();fx('cry',id)
     toast('북쪽 길을 따라 새싹 초원으로 가 보자!')
   },
   seek(i){const v=spots[i];goBack();route(v.x,v.y,v)},
-  claim(i){if(s.quests.includes(i))return;s.quests.push(i);s.coins+=30;s.candy++;persist();hud();fx('confirmation');quest()},
+  claim(i){if(s.quests.includes(i))return;s.quests.push(i);s.coins+=30;s.candy++;persist();hud();fx('loot');quest()},
   swap(id){
     if(!own(id)?.hp||s.lead===id)return
-    s.lead=id;goBack();fx('select')
+    s.lead=id;goBack();fx('swap');fx('cry',id,.16)
     if(battle){battle.used.add(id);moves()}
     else{persist();hud();follower()}
   },
   travel,coach:()=>startFight('coach'),cave:()=>startFight('cave'),gym:i=>startFight('gym',i),
   music(){music=!music;save('music',music);syncTrack();settings()},
-  sound(){sound=!sound;save('sound',sound);settings()},
+  sound(){toggleEffects();settings()},
   credits(){notice('제작 정보','도형몬 · 별빛 리그의 모험<br>지도와 캐릭터는 픽셀로 직접 그렸어.<br>음악과 효과음은 게임 안에서 연주해.<br><br>글꼴 · 갈무리11 Bold (이민서, OFL 1.1)')},
   reset(){box('새 모험을 시작할까?','<p>현재 기기의 도감, 배지, 성장 기록이 모두 사라져. 되돌릴 수 없어.</p>'+btn('erase','기록 지우기')+' '+primary('close','취소'))},
   erase(){s=fresh();save('dex',[]);persist();goBack();build()}
@@ -353,7 +354,7 @@ const acts={
 document.addEventListener('click',e=>{
   const button=e.target.closest('button')
   if(!button||button.disabled)return
-  if(!button.closest('.spot')&&!button.closest('#choices'))fx()
+  if(!button.closest('#choices'))fx()
   if(!button.dataset.act)return
   const [action,value]=button.dataset.act.split(':')
   acts[action]?.(Number(value))

@@ -126,7 +126,7 @@ function grow(id,n){
   return stage(l)!==stage(level(id))?old+' → '+nick(id)+' 진화!':nick(id)+' 레벨 업! Lv.'+level(id)
 }
 function recover(){
-  ids().forEach(id=>own(id).hp=maxHP(id));persist();hud();fx('confirmation')
+  ids().forEach(id=>own(id).hp=maxHP(id));persist();hud();fx('heal')
   box('회복 완료',face(9)+'<p>모두 건강해졌어! 언제든 무료로 쉬어 가렴.</p>'+primary('close','모험 계속하기'))
 }
 function bag(shop=false){
@@ -139,13 +139,13 @@ function bag(shop=false){
 function buy(i){
   let cost=i?55:15
   if(s.coins<cost)return notice('코인이 부족해','대결에서 이기거나 보물상자를 찾아봐.','shop')
-  s.coins-=cost;s[i?'candy':'juice']++;fx('confirmation');persist();hud();bag(true)
+  s.coins-=cost;s[i?'candy':'juice']++;fx('buy');persist();hud();bag(true)
 }
 function juice(){
   const id=s.lead
   if(!s.juice||own(id).hp===maxHP(id))return false
   s.juice--;own(id).hp=Math.min(maxHP(id),own(id).hp+40)
-  fx('pluck');return true
+  fx('drink');return true
 }
 function use(i){
   let id=s.lead
@@ -156,7 +156,7 @@ function use(i){
   if(!s.candy||level(id)>=12)return notice('사용할 수 없어',s.candy?'이미 최고 레벨이야.':'상점에서 별사탕을 구할 수 있어.','bag')
   s.candy--
   const msg=grow(id,35)
-  persist();hud();follower();fx('power-up')
+  persist();hud();follower();fx(msg.includes('진화')?'evolve':'level')
   box(msg,art(id,level(id),'award')+'<p>경험치 +35</p>'+primary('bag','가방으로'))
 }
 function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,'확인'))}
@@ -172,6 +172,9 @@ function quest(){
 function settings(){
   box('게임 설정','<p style="color:#187658">♪ '+tunes[currentTheme()].title+'</p>'+btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
     '<p><label for="musicVolume">음악 크기 </label><input type="range" id="musicVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+musicLevel+'"> <output id="musicValue">'+musicLevel+'%</output></p>'+
+    '<p><label for="soundVolume">효과음 크기 </label><input type="range" id="soundVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+soundLevel+'"> <output id="soundValue">'+soundLevel+'%</output></p>'+
     '<p>가고 싶은 곳을 누르거나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 상대 체력이 절반 이하면 야생 도형몬을 잡을 수 있어.</p><p>레벨 3과 6에 진화해. 선두는 친구 목록에서 바꿀 수 있어.</p><p class="note">지역 이름을 누르면 목적지를 찾아갈 수 있어. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
+  $('soundVolume').oninput=e=>setSoundLevel(e.target)
+  $('soundVolume').onchange=()=>fx('select')
   $('musicVolume').oninput=e=>setMusicLevel(e.target)
 }

@@ -133,7 +133,8 @@ function unlock(){
   if(!window.AudioContext)return
   if(!audioCtx){
     audioCtx=new AudioContext();master=audioCtx.createGain();master.gain.value=0
-    master.connect(audioCtx.destination);instruments();syncTrack()
+    effectsBus=audioCtx.createGain();effectsBus.gain.value=0;effectsBus.connect(audioCtx.destination)
+    effectsVolume();master.connect(audioCtx.destination);instruments();syncTrack()
   }
   if(audioCtx.state==='suspended'||audioCtx.state==='interrupted')audioCtx.resume().catch(()=>{})
 }
@@ -151,13 +152,119 @@ function setMusicLevel(input){
   $('musicValue').textContent=musicLevel+'%'
   volume()
 }
-function fx(key='click'){
-  if(!sound||!audioCtx)return
-  const tones={click:[86],open:[67,72,79],select:[76,81],pluck:[84,91],confirmation:[72,76,79],error:[56,50],'power-up':[67,72,76,79,84,88,91],rustle:[62,68,76]}
-  ;(tones[key]||tones.click).forEach((n,i)=>note(n,audioCtx.currentTime+i*.081,key==='click'?.09:.29,.061,'triangle',audioCtx.destination))
+// Sound effects share the audio clock, but have a separate gain control.
+let soundLevel=Number(read('soundLevel',75)),effectsBus,lastEffect=-1
+function effectsVolume(){
+  if(effectsBus)effectsBus.gain.setTargetAtTime(sound&&!document.hidden?soundLevel/100:0,audioCtx.currentTime,.009)
+}
+function toggleEffects(){
+  sound=!sound;save('sound',sound);effectsVolume()
+}
+function setSoundLevel(input){
+  soundLevel=+input.value;save('soundLevel',soundLevel)
+  $('soundValue').textContent=soundLevel+'%'
+  effectsVolume()
+}
+function stepSound(tile,foot){
+  const surface=tile==='tall'||tile==='flowers'||tile==='lawn'?'grass':
+    tile==='bridge'||tile==='bridgeV'||tile==='floor'&&s.room!=='cave'?'wood':
+    tile==='stairs'||s.room==='cave'?'stone':'dirt'
+  fx(surface,foot)
+}
+const chimes={
+  click:[.04,83],select:[.06,72,79],open:[.078,64,71,76],
+  correct:[.074,76,83,88],miss:[.115,62,57],
+  heal:[.075,67,72,76,79,84],buy:[.066,83,90,0,95],
+  loot:[.075,60,67,72,76,0,84],start:[.065,55,62,67,74],
+  caught:[.08,72,79,76,0,84],win:[.088,67,72,76,0,79],
+  level:[.07,72,74,76,79,84],evolve:[.075,60,64,67,72,76,79,0,84,88],
+  badge:[.095,67,72,76,79,0,76,79,84],champion:[.092,60,67,72,0,76,79,84,0,81,83,84,91],
+  faint:[.095,64,60,55,48],swap:[.05,64,71,79],guard:[.052,69,76,81,88]
+}
+function fx(key='click',id=0,delay=0){
+  if(!sound||!soundLevel||!effectsBus||document.hidden)return
+  const c=audioCtx,t=c.currentTime+.003+delay
+  if(key==='click'&&c.currentTime-lastEffect<.055)return
+  lastEffect=c.currentTime
+  const beep=(at,pitch,len,level=.102,wave='reed')=>note(pitch,t+at,len,level,wave,effectsBus)
+  function shape(node,start,dur,level){
+    const g=c.createGain()
+    g.gain.setValueAtTime(0,start)
+    g.gain.linearRampToValueAtTime(level,start+.005)
+    g.gain.exponentialRampToValueAtTime(.0001,start+dur)
+    node.connect(g);g.connect(effectsBus)
+  }
+  function sweep(at,a,b,dur,level=.15,wave='triangle'){
+    const o=c.createOscillator(),start=t+at
+    o.type=wave;o.frequency.setValueAtTime(a,start)
+    o.frequency.exponentialRampToValueAtTime(b,start+dur)
+    shape(o,start,dur,level);o.start(start);o.stop(start+dur+.005)
+  }
+  function hiss(at,a,b,dur,level=.14){
+    const start=t+at,n=c.createBufferSource(),f=c.createBiquadFilter()
+    n.buffer=noise;n.loop=true;f.type='bandpass';f.Q.value=.84
+    f.frequency.setValueAtTime(a,start);f.frequency.exponentialRampToValueAtTime(b,start+dur)
+    n.connect(f);shape(f,start,dur,level);n.start(start);n.stop(start+dur+.005)
+  }
+  function punch(at,strength=1){
+    sweep(at,225,48,.195,.27*strength);hiss(at,2700,340,.135,.23*strength)
+  }
+  if(chimes[key]){
+    const [dt,...line]=chimes[key]
+    line.forEach((p,i)=>{
+      if(!p)return
+      const end=i===line.length-1
+      const len=key==='click'?.085:end?.32:dt*1.65
+      beep(dt*i,p,len,key==='click'?.065:.103,key==='miss'?'triangle':'reed')
+      if(end&&line.length>3)beep(dt*i,p-12,.43,.09,'triangle')
+    })
+    if(key==='evolve')sweep(0,260,1900,.61,.095)
+    if(key==='guard')sweep(0,315,1440,.34,.13,'sine')
+    return
+  }
+  const alt=id?1.12:1
+  switch(key){
+    case 'dirt':hiss(0,830*alt,240,.081,.072);sweep(0,142*alt,69,.062,.055);break
+    case 'grass':hiss(0,3200*alt,750,.112,.066);hiss(.04,1150,2200,.073,.035);break
+    case 'stone':hiss(0,2300,880,.057,.088);sweep(0,420*alt,182,.055,.058);break
+    case 'wood':sweep(0,300*alt,160,.096,.076);hiss(0,1080,520,.045,.058);break
+    case 'door':sweep(0,205,430,.153,.12);hiss(.13,1480,420,.086);sweep(.135,177,70,.108);break
+    case 'rustle':hiss(0,4300,690,.196);hiss(.075,1400,3700,.132);break
+    case 'cry':{
+      const f=[435,605,703,312,365,540,718,273,388,650][id]
+      sweep(0,f,f*(id%2?1.65:.73),.142,.11)
+      sweep(.118,f*1.32,f*(id%3?.61:1.85),.218,.103)
+      beep(.12,62+id,.15,.05,'pulse');break
+    }
+    case 'drink':for(let j=0;j<3;j++)sweep(.089*j,270+j*103,740+j*190,.118,.157,'sine');break
+    case 'catch':sweep(0,190,1220,.27);sweep(.2,1500,87,.36,.12);beep(.54,84,.11);beep(.68,91,.12);break
+    case 'block':beep(0,78,.31,.116,'bell');beep(.012,85,.31,.1,'bell');hiss(0,4900,1200,.1);break
+    case 'basic':hiss(0,470,2550,.165);punch(.138);break
+    case 'strike':
+      if(id===0){punch(.06,.7);punch(.18)}
+      if(id===1){sweep(0,2500,200,.174,.135);punch(.135)}
+      if(id===2){for(let j=0;j<3;j++)sweep(j*.055,162,63,.1);punch(.18)}
+      if(id===3){sweep(0,250,1150,.19);hiss(.05,2500,600,.17);punch(.18)}
+      break
+    case 'special':
+      // Species order follows the field guide. Attacks land near 370 ms.
+      switch(id){
+        case 0:for(let j=0;j<4;j++)hiss(j*.083,830+j*300,5100,.205,.19);break
+        case 1:for(let j=0;j<4;j++)sweep(j*.08,720+j*90,275,.126,.11);break
+        case 2:[76,84,79,88,83,91].forEach((p,j)=>beep(.06*j,p,.239,.112,'bell'));break
+        case 3:for(let j=0;j<3;j++)sweep(j*.1,145,695-j*82,.26,.155);break
+        case 4:hiss(0,380,3400,.51,.29);sweep(.046,165,44,.4,.25);hiss(.17,2700,300,.27,.21);break
+        case 5:for(let j=0;j<5;j++){beep(j*.069,88-j*3,.15,.082);sweep(j*.069,480,960,.13,.082)}break
+        case 6:[91,85,94,90].forEach((p,j)=>{hiss(j*.088,6200,3810,.047,.103);beep(j*.088,p,.26,.097,'bell')});break
+        case 7:[67,74,79,83,86,91,95].forEach((p,j)=>beep(j*.052,p,.2,.084,'pulse'));break
+        case 8:hiss(0,1750,180,.46,.226);hiss(.16,740,4460,.36,.244);sweep(.067,110,290,.33,.175);break
+        case 9:for(let j=0;j<6;j++)sweep(.062*j,790+j*83,297,.135,.148,'sine');break
+      }
+      punch(.362,1.1);break
+  }
 }
 document.addEventListener('pointerdown',unlock)
 document.addEventListener('keydown',unlock)
-document.addEventListener('visibilitychange',syncTrack)
+document.addEventListener('visibilitychange',()=>{syncTrack();effectsVolume()})
 document.addEventListener('click',unlock)
 setInterval(sequence,60)

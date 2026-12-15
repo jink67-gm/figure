@@ -15,12 +15,13 @@ function startFight(kind,n){
   battle={kind,n,roster,l,index:0,energy:0,round:0,live:false,busy:false,used:new Set([s.lead]),label,wild,gym}
   $('world').hidden=true;$('game').hidden=false;$('toast').hidden=true
   window.scrollTo(0,0)
-  syncTrack();fx('open');enemy()
+  syncTrack();enemy()
 }
 function enemy(){
   const b=battle
   b.id=b.roster[b.index];b.max=(b.wild?38:48)+6*b.l+(b.gym?5*b.index:0)
   b.hp=b.max;b.turn=0
+  fx('cry',b.id,b.live?0:.12)
   b.foe=titleAt(b.id,b.wild?1:b.l)
   if(b.live)return moves()
   const bank=questions({...shapes[b.id],name:b.foe})
@@ -72,10 +73,10 @@ function answer(i){
   if(b.live)return playTurn(i)
   const right=b.q.options[i]===b.q.correct
   if(right){b.energy++;s.correct++}
-  fx(right?'confirmation':'error')
+  fx(right?'correct':'miss')
   b.round++
   report((right?'정답! 기력 +1':'정답은 '+b.q.correct)+'　◆ '+b.energy+'/4',b.q.why,b.round===3?'기력 '+b.energy+'로 배틀 시작':'다음 문제',()=>{
-    if(b.round===3){b.live=true;syncTrack();moves()}else nextQuestion()
+    if(b.round===3){b.live=true;fx('start');syncTrack();moves()}else nextQuestion()
   })
 }
 function report(title,desc,label,fn,catchable=false){
@@ -143,7 +144,6 @@ function signature(id,x,y,dx,dy){
   ]
   const img=PX.sheet(9,9)
   PX.pen(img).stamp(0,0,masks[id],{w:'#fffbc7',g:['#7adf37','#68e6ff','#ff86b2','#b088ff','#ff6317','#ffbc21','#6de3ff','#ffdb51','#30caff','#ff537e'][id]})
-  if(sound&&audioCtx)for(let j=0;j<6;j++)note(55+id+j*3,audioCtx.currentTime+.05*j,.18,.035,'square',audioCtx.destination)
   for(let j=0;j<10;j++){
     const token=img.cloneNode()
     token.getContext('2d').drawImage(img,0,0)
@@ -190,7 +190,7 @@ async function playTurn(i){
   if(!b||b.busy||!b.live||popup.open||i===3&&b.energy<4||i===2&&b.guarded||i===4&&(!s.juice||own(id).hp===maxHP(id)))return
   const d=intent(),ult=i===3,guard=i===2,heal=i===4
   const hit=damage(i),title=heal?'열매 주스':$('choices').children[i].querySelector('b').textContent
-  const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms))
+  const wait=ms=>new Promise(r=>setTimeout(r,reduce&&(!sound||!soundLevel)?0:ms))
   b.busy=true;b.guarded=guard
   $('catchNow').hidden=true
   for(const el of document.querySelectorAll('#game button'))el.disabled=true
@@ -207,14 +207,14 @@ async function playTurn(i){
   b.hp=Math.max(0,b.hp-hit)
   $('question').textContent=title+'!　'+(ult?bonuses[id]:guard?'기력 +2':heal?'체력 회복':i===1&&advantage(id,b.id)>1?'효과가 굉장해!':'기력 +1')
   if(hit)impact(true,ult,hit)
-  fx(ult?'power-up':'confirmation')
+  if(!heal)fx(ult?'special':guard?'guard':i===1?'strike':'basic',ult?id:typeOf(id))
   drawBattle()
   await wait(730)
   if(b.hp){
     const loss=block?0:d.hit
     own(id).hp=Math.max(0,own(id).hp-loss)
     $('question').textContent=b.foe+'의 '+d.name+'!　'+(block?'막아 냈어!':'HP −'+loss)
-    if(loss)fx('error')
+    fx(block?'block':d.heavy?'special':b.turn%3===1?'basic':'strike',d.heavy?b.id:typeOf(b.id))
     impact(false,d.heavy,loss);drawBattle()
     await wait(710)
   }
@@ -226,17 +226,20 @@ async function playTurn(i){
     return report('대결 승리!',canCatch()?'지금 포획하면 친구가 될 수 있어!':'상대 도형몬 '+b.foe+' 격파!','승리 보상',()=>finish('won'),canCatch())
   }
   if(!own(id).hp){
+    fx('faint')
     const next=ids().find(k=>own(k).hp>0)
     if(next===undefined)return report('모두 지쳤어!','마을에서 쉬었다가 다시 도전해 보자.','회복소로',()=>finish('lost'))
-    return report(nick(id)+'의 체력이 다했어!',nick(next)+' 출전 준비!','계속',()=>{s.lead=next;b.used.add(next);moves()})
+    return report(nick(id)+'의 체력이 다했어!',nick(next)+' 출전 준비!','계속',()=>{s.lead=next;b.used.add(next);fx('cry',next);moves()})
   }
   moves()
 }
 acts.catch=async()=>{
   const b=battle
   if(!b||!b.live||b.capturing||!b.wild||b.hp>b.max/2||own(b.id))return
-  b.capturing=true;b.busy=true;$('switch').disabled=$('heal').disabled=$('hint').disabled=true;fx('power-up')
+  b.capturing=true;b.busy=true;$('switch').disabled=$('heal').disabled=$('hint').disabled=true;fx('catch')
+  $('result').hidden=false
   $('result').innerHTML='<strong>'+b.foe+' 포획 중…</strong>'
+  if(reduce&&sound&&soundLevel)await new Promise(done=>setTimeout(done,780))
   if(!reduce){
     const el=$('theirs')
     const token=document.createElement('i');token.className='token';token.innerHTML=icon('gem');el.append(token)
@@ -274,8 +277,10 @@ function finish(outcome){
     if(msg)growth.push('<div class="growth">'+art(id,level(id))+'<em>'+msg+'</em></div>')
   }
   if(caught)recruit(b.id,Math.min(b.l,level(s.lead),2))
-  persist();build();fx(isNew||growth.length?'power-up':'confirmation')
+  persist();build()
   const champ=isNew&&b.n===4
+  fx(champ?'champion':isNew?'badge':caught?'caught':'win')
+  if(growth.length)fx(growth.some(row=>row.includes('진화'))?'evolve':'level',0,champ?1.27:isNew?.96:.57)
   const title=champ?'별빛 리그 챔피언!':isNew?b.gym.badge+' 배지 획득!':caught?'포획 성공!':'대결 승리!'
   const picture=isNew?'<div class="awardBadge">'+medal(b.n)+'</div>':art(caught?b.id:s.lead,level(caught?b.id:s.lead),'award')
   box(title,picture+(caught?'<h2>'+names[b.id]+' · '+shapes[b.id].solid+'</h2><div class="stats">'+shapes[b.id].facts+'</div>':'')+
@@ -299,4 +304,4 @@ $('leave').onclick=()=>{
   box('대결을 그만둘까?','<p>체력과 사용한 주스는 돌아오지 않아.</p>'+btn('quit','돌아가기')+' '+primary('close','계속 대결'))
 }
 acts.quit=()=>{goBack();finish('quit')}
-$('audio').onclick=()=>{sound=!sound;save('sound',sound);$('audio').innerHTML='<i>'+icon(sound?'sound':'mute')+'</i>'}
+$('audio').onclick=()=>{toggleEffects();$('audio').innerHTML='<i>'+icon(sound?'sound':'mute')+'</i>'}
