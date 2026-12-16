@@ -1,10 +1,28 @@
+// Half-width, height and projected depth in sprite pixels for each growth stage.
+const forms=[
+ [[33,47,10],[38,42,11],[48,34,13]],
+ [[36,40,17],[43,36,17],[51,30,16]],
+ [[36,40,17],[29,53,12],[26,64,11]],
+ [[36,40,17],[37,52,12],[44,61,13]],
+ [[41,61,14],[48,68,13],[53,92,14]],
+ [[41,61,14],[42,74,12],[47,85,13]],
+ [[41,61,14],[41,76,12],[48,88,13]],
+ [[41,61,14],[33,78,10],[39,102,12]],
+ [[33,43,13],[32,59,12],[38,85,12]],
+ [[38,63,13],[45,72,12],[55,89,12]],
+ [[43,23,10],[48,27,10],[53,32,10]],
+ [[23,60,10],[25,76,10],[27,91,10]],
+ [[45,42,11],[51,51,12],[56,61,13]],
+ [[31,52,11],[29,72,11],[30,94,11]]
+]
+function bodySize(id,rank=0){return forms[id][rank]}
 const places=['새싹 초원','노을 산길','달빛 호수']
 const kinds=['1학기 · 각기둥','1학기 · 각뿔','2학기 · 원기둥과 원뿔']
-const names=['네모링','세모핀','꽃송이','보라콩','불씨뿔','여우별','눈송뿔','별밤이','버블통','딸기콘']
+const names=['네모링','세모핀','꽃송이','보라콩','불씨뿔','여우별','눈송뿔','별밤이','버블통','딸기콘','납작악','쑥기린','집게돌','통펭이']
 const numbers=['','','','삼','사','오','육']
 const shapes=names.map((name,id)=>{
-  const n=[4,3,5,6,3,4,5,6,0,0][id], point=id>=4&&id!==8
-  const area=id<4?0:id<8?1:2
+  const n=[4,3,5,6,3,4,5,6,0,0,4,4,4,0][id], point=[4,5,6,7,9,12].includes(id)
+  const area=n?(point?1:0):2
   const solid=(n?numbers[n]+'각':'원')+(point?'뿔':'기둥')
   const base=n?numbers[n]+'각형':'원'
   const faces=n?n+(point?1:2):null,edges=n?n*(point?2:3):null,vertices=point?n+1:n*2
@@ -62,14 +80,18 @@ function questions(m){
 }
 
 // Orthographic projection. Dashed lines show the edges behind the solid.
-function model(el,m,onRotate,focus){
+function model(el,m,onRotate,focus,rank=0){
   let angle=.38,tilt=.42,start
   const ctx=el.getContext('2d')
-  const N=m.n||96, r=76, h= m.point?124:105
+  const N=m.n||96
+  const [width,height]=bodySize(m.id,rank)
+  const ratio=height/width
+  const r=Math.min(102/Math.hypot(1,ratio/2),98),h=r*ratio
+  const wide=m.id===10
   let flat=false
   function draw(){
     const co=Math.cos(tilt),si=Math.sin(tilt)
-    const a=i=>angle+(i-.5)*Math.PI*2/N
+    const a=i=>angle+(wide?[-1.25,1.25,Math.PI-1.25,Math.PI+1.25][i]:(i-.5)*Math.PI*2/N)
     const project=(i,y)=>[170+r*Math.sin(a(i)),115-y*co+r*Math.cos(a(i))*si]
     const bottom=Array.from({length:N},(_,i)=>project(i,-h/2))
     const top=bottom.map((_,i)=>m.point?[170,115-h/2*co]:project(i,h/2))
@@ -80,12 +102,12 @@ function model(el,m,onRotate,focus){
       if(stroke){ctx.setLineDash(dashed?[4,5]:[]);ctx.strokeStyle=stroke;ctx.lineWidth=dashed?1.5:2.3;ctx.stroke()}
     }
     if(flat){
-      const ring=Array.from({length:N},(_,i)=>[170+94*Math.sin(i*Math.PI*2/N),115-94*Math.cos(i*Math.PI*2/N)])
+      const ring=wide?[[70,147],[270,147],[270,83],[70,83]]:Array.from({length:N},(_,i)=>[170+94*Math.sin(i*Math.PI*2/N),115-94*Math.cos(i*Math.PI*2/N)])
       path(ring,'#79dfad','#164b63')
       if(m.n)for(const [x,y] of ring){ctx.fillStyle='#164b63';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()}
       return
     }
-    const front=bottom.map((_,i)=>Math.cos(a(i)+Math.PI/N)*co+(m.point?r*Math.cos(Math.PI/N)*si/h:0)>0)
+    const front=bottom.map((_,i)=>Math.cos(angle+i*2*Math.PI/N)*co+(m.point?r*Math.cos(Math.PI/N)*si/h:0)>0)
     const edge='#164b63'
     for(let i=0;i<N;i++){
       let j=(i+1)%N
@@ -112,10 +134,10 @@ function model(el,m,onRotate,focus){
       }
     }
     if(focus){
-      const center=[170,115+h/2*co],right=[246,center[1]]
+      const center=[170,115+h/2*co],right=[170+r,center[1]]
       const lines={
         edge:[bottom[0],top[0]],height:[center,[170,115-h/2*co]],
-        radius:[center,right],diameter:[[94,center[1]],right],slant:[top[0],right]
+        radius:[center,right],diameter:[[170-r,center[1]],right],slant:[top[0],right]
       }
       const line=lines[focus]
       if(line)path(line,null,'#be2340')
@@ -188,6 +210,11 @@ function quizDeck(m){
     observe=[bank.identify,bank.side,bank.f,bank.e,bank.v]
     visual=[net,match,topView,{...bank.sideShape,visual:'flat'}]
     apply=[sticks,joints,compare,bank.reverse]
+    if(n===4&&!point){
+      apply.push(picture('납작악과 쑥기린의 사각기둥 모형에서 꼭짓점 수의 차이는?',
+        ['0개','2개','4개','8개'],'0개','사각기둥의 높이를 바꾸면 꼭짓점이 늘어날까?',
+        '길이와 높이가 달라도 두 사각기둥의 꼭짓점은 각각 8개야.'))
+    }
   }else{
     const radius=2+Math.floor(Math.random()*8)
     const half=measure('밑면의 지름이 '+2*radius+' cm야. 중심에서 원 위까지의 거리는?',radius,' cm',
@@ -216,6 +243,14 @@ function quizDeck(m){
     stack.focus='height'
     apply=[half,stamp,bank.width,bank.high,stack]
   }
+  const twin=shuffled(shapes.filter(other=>other.id!==id&&other.solid===solid))[0]
+  if(twin){
+    const others=shuffled(shapes.filter(other=>other.solid!==solid)).slice(0,3)
+    visual.push(picture('몸통이 상대와 같은 종류의 입체도형인 친구는?',
+      [twin,...others].map(other=>other.name),twin.name,
+      '뿔이나 날개를 빼고 밑면의 모양과 개수, 옆면을 비교해 봐.',
+      twin.name+'의 몸통도 '+solid+' 모양이야. 길이나 높이가 달라도 같은 종류가 될 수 있어.','species'))
+  }
   const first=pick(observe,0)
   const second=pick(visual,1)
   const skip=[]
@@ -229,6 +264,11 @@ function quizDrawing(option,visual){
   const c=PX.sheet(240,170),g=c.getContext('2d')
   c.className='answerArt'
   c.setAttribute('aria-label',option+(visual==='net'?' 전개도':''))
+  if(visual==='species'){
+    sprite(c,names.indexOf(option))
+    c.style.imageRendering='pixelated'
+    return c
+  }
   const m=shapes.find(shape=>shape.solid===option)
   if(visual==='solid'){
     c.width=680;c.height=460

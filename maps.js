@@ -1,6 +1,6 @@
 // Each cell stores both the surface and its collision rule.
 const hubs=[[48,74],[48,44],[82,74],[14,74],[48,14]]
-const wildGroups=[[],[0,1,2,3],[4,5,6,7],[8,9],[3,6,7,9]]
+const wildGroups=[[],[0,1,2,3,10,11],[4,5,6,7,12],[8,9,13],[3,6,7,9,11,13]]
 const grassPatches=[
  [[-8,5],[-6,-7],[8,4],[6,-6]],
  [[-6,6],[7,4],[-8,-3],[5,-6]],

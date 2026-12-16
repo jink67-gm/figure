@@ -30,10 +30,10 @@ function collectLakePrize(){
 let sluiceGame
 function sluiceIntro(){
   if(s.sluiceOpen)return
-  const helpers=ids().filter(id=>id<4)
+  const helpers=ids().filter(id=>typeOf(id)===0)
   const prism=helpers.includes(s.lead)?s.lead:helpers[0]
   const need=[]
-  if(!s.sluiceRolled&&!own(8))need.push('원기둥')
+  if(!s.sluiceRolled&&!own(8)&&!own(13))need.push('원기둥')
   if(prism===undefined)need.push('오각기둥')
   const loan=need.length?'내가 '+need.join('과 ')+' 모형을 빌려줄게.':'네 도형몬이 도와줄 수 있어!'
   box('달빛 호수 · 도형 수문',face(25)+'<p>나루　“물길이 막혀서 보물섬으로 가는 다리가 잠겼어. '+loan+'”</p>'+
@@ -43,7 +43,7 @@ function sluiceIntro(){
 function startSluice(prism){
   if(s.sluiceOpen)return
   const second=!!s.sluiceRolled
-  const id=second?prism:8
+  const id=second?prism:own(13)&&(!own(8)||s.lead===13)?13:8
   const helper=own(id)?nick(id):'나루의 연습 모형'
   const controls=second?
     btn('gateTurn:-1','↶ 15°')+' '+btn('gateTurn:1','↷ 15°')+' '+primary('gateUse','끼우기'):
@@ -77,7 +77,7 @@ function trySluice(){
   if(game.busy||s.sluiceOpen)return
   const {second,angle,id}=game
   // Regular polygon orientations repeat once per side.
-  if(second&&(angle*shapes[id].n)%24!==0){
+  if(second&&(angle*(id===10?2:shapes[id].n))%24!==0){
     $('gateHint').textContent='모서리가 걸렸어. 꼭짓점을 홈의 모퉁이와 맞춰 봐.'
     return
   }
@@ -151,7 +151,7 @@ function drawDevice(game,t){
   function polygon(cx,cy,rotation,radius,fill,edge){
     ctx.beginPath()
     for(let i=0;i<n;i++){
-      const rad=rotation*Math.PI/12+i*2*Math.PI/n
+      const rad=rotation*Math.PI/12+(id===10?[-1.25,1.25,Math.PI-1.25,Math.PI+1.25][i]:i*2*Math.PI/n)
       ctx.lineTo(cx+radius*Math.sin(rad),cy-radius*Math.cos(rad))
     }
     ctx.closePath();ctx.fillStyle=fill;ctx.fill()

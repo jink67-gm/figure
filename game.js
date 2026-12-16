@@ -27,12 +27,13 @@ $('logo').src=titleLogo()
 const areas=['별빛 마을', ...places,'수정 봉우리']
 const evolved=[
  ['네모싹','네모가든'],['세모윙','세모스톰'],['꽃봉오리','꽃의여왕'],['보라뿔','보라드래곤'],
- ['불꽃뿔','태양뿔'],['여우달','여우해'],['눈보라','설산왕'],['별무리','은하왕'],['버블핀','파도킹'],['딸기봉','딸기퀸']
+ ['불꽃뿔','태양뿔'],['여우달','여우해'],['눈보라','설산왕'],['별무리','은하왕'],['버블핀','파도킹'],['딸기봉','딸기퀸'],
+ ['강턱이','늪지제왕'],['구름목','하늘기린'],['집게성','산호장군'],['눈통이','빙하황제']
 ]
-const skills=['잎새 돌풍','회오리 날개','꽃비','보랏빛 파동','화염 폭풍','햇살 소나기','얼음 결정','별빛 샤워','해일','딸기 소나기']
-const bonuses=['한 턴 방어막','회피 후 기력 +1','HP 22 회복','다음 공격 2배','추가 피해 12','피해 절반 흡수','한 턴 얼리기','상성 무시 강타','HP 10 회복과 방어','추가 피해 7과 기력 +2']
+const skills=['잎새 돌풍','회오리 날개','꽃비','보랏빛 파동','화염 폭풍','햇살 소나기','얼음 결정','별빛 샤워','해일','딸기 소나기','늪지 덮치기','번개 줄기','산호 가위','빙하 잠수']
+const bonuses=['한 턴 방어막','회피 후 기력 +1','HP 22 회복','다음 공격 2배','추가 피해 12','피해 절반 흡수','한 턴 얼리기','상성 무시 강타','HP 10 회복과 방어','추가 피해 7과 기력 +2','추가 피해 15','다음 공격 2배 · 기력 +1','방어 · 기력 +1','HP 18 회복 · 기력 +1']
 const types=['각기둥','각뿔','원기둥','원뿔']
-const typeOf=id=>id<4?0:id<8?1:id-6
+const typeOf=id=>shapes[id].n?Number(shapes[id].point):2+Number(shapes[id].point)
 function advantage(a,b){return [1,1.5,1,.7][(typeOf(b)-typeOf(a)+4)%4]}
 const matchup=id=>types[typeOf(id)]+' · '+types[(typeOf(id)+1)%4]+'에 강함'
 
@@ -194,10 +195,10 @@ function team(){
     const action=active?'<em>선두</em>':own(id).hp?btn('swap:'+id,'선두로') :btn('bag','회복')
     return '<div class="row friend'+(active?' selected':'')+'">'+btn('inspect:'+id,info,'profile')+action+'</div>'
   })
-  box(battle?'교체할 친구 선택':'내 도형몬 · '+ids().length,(battle?'':btn('dex','도감 '+dexIds().length+'/10')+' '+btn('manageTeam','목록 편집'))+rows.join(''))
+  box(battle?'교체할 친구 선택':'내 도형몬 · '+ids().length,(battle?'':btn('dex','도감 '+dexIds().length+'/'+shapes.length)+' '+btn('manageTeam','목록 편집'))+rows.join(''))
 }
 function dex(){
-  box('도형몬 도감　'+dexIds().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:dexIds().includes(id)?names[id]+' · 등록됨':places[i]+' · 서식지'),'tile'+(dexIds().includes(id)?'':' locked'))).join('')+'</div>').join(''))
+  box('도형몬 도감　'+dexIds().length+'/'+shapes.length,kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:dexIds().includes(id)?names[id]+' · 등록됨':places[i]+' · 서식지'),'tile'+(dexIds().includes(id)?'':' locked'))).join('')+'</div>').join(''))
 }
 const fieldNotes=[
   '새싹 거북의 등딱지는 사각기둥이야. 새싹 아래의 사각형을 찾아봐.',
@@ -209,7 +210,11 @@ const fieldNotes=[
   '눈올빼미가 날개를 펼치면 오각뿔 몸통이 보여. 옆면은 몇 개일까?',
   '별박쥐의 날개 사이에는 육각뿔이 있어. 별 아래 꼭짓점을 찾아봐.',
   '문어의 다리 위에 원기둥 몸통이 있어. 둥근 밑면 두 개를 찾아봐.',
-  '딸기 토끼의 긴 귀 사이에서 원뿔이 시작돼. 발 위의 둥근 밑면을 찾아봐.'
+  '딸기 토끼의 긴 귀 사이에서 원뿔이 시작돼. 발 위의 둥근 밑면을 찾아봐.',
+  '물 위에 낮게 뜨는 악어야. 등은 납작하고 긴 사각기둥이야.',
+  '기린의 기다란 목은 사각기둥이야. 납작악과 꼭짓점 수를 비교해 봐.',
+  '집게 사이의 넓고 낮은 등딱지는 사각뿔이야. 옆면은 모두 삼각형이지.',
+  '뒤뚱뒤뚱 걷는 펭귄이야. 키가 자라도 원기둥의 두 밑면은 서로 평행해.'
 ]
 function inspect(id){
   const m=shapes[id],l=level(id),st=stage(l)
@@ -217,7 +222,7 @@ function inspect(id){
     '<p class="note">'+fieldNotes[id]+'</p><p>HP '+own(id).hp+'/'+maxHP(id)+'　'+xpLabel(id)+'<br>첫 기술 · '+lesson(id,equipped(id)).name+'<br>필살기 · '+skills[id]+' ('+bonuses[id]+')<br>'+matchup(id)+' (약점 · '+types[(typeOf(id)+3)%4]+')</p><div class="stats">'+m.solid+' · 밑면은 '+m.base+'<br>'+m.facts+'</div>'+
     primary('book:'+id,'기술 보기 · 장착')+'<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려서 초록색 밑면을 찾아봐.</p>'+
     btn('team','목록')+' '+(s.lead!==id&&own(id).hp?primary('swap:'+id,'선두로 선택'):btn('bag','가방')))
-  model($('model'),m)
+  model($('model'),m,null,null,st)
 }
 function grow(id,n){
   let l=level(id),m=maxHP(id),old=nick(id)
@@ -253,7 +258,7 @@ function chooseItem(i){
     const full=i?level(id)>=12:own(id).hp===maxHP(id)
     const status=i?'최고 레벨':'HP 가득'
     if(full)return '<div class="row future">'+member(id)+'<em>'+status+'</em></div>'
-    return btn('use:'+(i*10+id),member(id)+'<em>주기</em>','row')
+    return btn('use:'+(i*100+id),member(id)+'<em>주기</em>','row')
   })
   box(i?'별사탕을 줄 친구':'주스를 줄 친구',rows.join('')+btn('bag','가방으로'))
 }
@@ -268,7 +273,7 @@ function juice(id=s.lead){
   fx('drink');return true
 }
 function use(value){
-  const i=Math.floor(value/10),id=value%10
+  const i=Math.floor(value/100),id=value%100
   if(!own(id)||battle)return
   if(!i){
     if(!juice(id))return notice('사용할 수 없어',s.juice?'이미 체력이 가득 찼어.':'상점에서 열매 주스를 구할 수 있어.','bag')
@@ -284,10 +289,10 @@ function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,
 function record(){
   box(s.won.includes(4)?'별빛 리그 챔피언':'나의 배지　'+badges()+'/4',gyms.map((g,i)=>
     btn('roadInfo:'+(i+1),'<div class="'+(s.won.includes(i)?'':'dim')+'">'+medal(i)+'</div><span>'+g.badge+(i<4?' 배지':'')+'<small>'+g.name+' · '+(i===4?'마을 천문대':areas[i+1]+' · '+fieldMoves[i+1])+'</small></span><em>'+(s.won.includes(i)?'획득':'위치')+'</em>','row')).join('')+
-    '<p>대결 '+s.wins+'승　정답 '+s.correct+'개　도감 '+dexIds().length+'/10</p>'+btn('quest','모험 일지'))
+    '<p>대결 '+s.wins+'승　정답 '+s.correct+'개　도감 '+dexIds().length+'/'+shapes.length+'</p>'+btn('quest','모험 일지'))
 }
 function quest(){
-  let list=[[dexIds().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[dexIds().length===10,'도감 완성하기']]
+  let list=[[dexIds().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[dexIds().length===shapes.length,'도감 완성하기']]
   box('모험 일지',face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 누르면 위치를 알려 줄게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별사탕 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
 }
 function settings(){

@@ -231,7 +231,7 @@ function fx(key='click',id=0,delay=0){
     case 'door':sweep(0,205,430,.153,.12);hiss(.13,1480,420,.086);sweep(.135,177,70,.108);break
     case 'rustle':hiss(0,4300,690,.196);hiss(.075,1400,3700,.132);break
     case 'cry':{
-      const f=[435,605,703,312,365,540,718,273,388,650][id]
+      const f=[435,605,703,312,365,540,718,273,388,650,182,514,259,810][id]
       sweep(0,f,f*(id%2?1.65:.73),.142,.11)
       sweep(.118,f*1.32,f*(id%3?.61:1.85),.218,.103)
       beep(.12,62+id,.15,.05,'pulse');break
@@ -258,6 +258,10 @@ function fx(key='click',id=0,delay=0){
         case 6:[91,85,94,90].forEach((p,j)=>{hiss(j*.088,6200,3810,.047,.103);beep(j*.088,p,.26,.097,'bell')});break
         case 7:[67,74,79,83,86,91,95].forEach((p,j)=>beep(j*.052,p,.2,.084,'pulse'));break
         case 8:hiss(0,1750,180,.46,.226);hiss(.16,740,4460,.36,.244);sweep(.067,110,290,.33,.175);break
+        case 10:sweep(0,200,52,.31,.2);hiss(.1,560,150,.26,.14);break
+        case 11:for(let j=0;j<5;j++)sweep(j*.06,280+j*175,960,.08,.12);break
+        case 12:punch(.09);punch(.22);break
+        case 13:for(let j=0;j<4;j++)beep(j*.086,82-j*4,.15,.1,'bell');break
         case 9:for(let j=0;j<6;j++)sweep(.062*j,790+j*83,297,.135,.148,'sine');break
       }
       punch(.362,1.1);break

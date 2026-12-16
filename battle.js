@@ -44,7 +44,7 @@ function studyOpponent(){
     views.forEach((el,i)=>el.setAttribute('aria-pressed',i===view&&!drag?'true':'false'))
     c.setAttribute('aria-label',b.foe+(view===1?' 뒷모습':' 앞모습'))
   }
-  const select=model($('solid'),m,update,b.q.focus)
+  const select=model($('solid'),m,update,b.q.focus,stage(b.wild?1:b.l))
   views.forEach((el,i)=>el.onclick=()=>select(i))
   select(0)
 }
@@ -122,7 +122,7 @@ function damage(i){
   const mul=advantage(id,b.id)
   const move=lesson(id,inUse(b,id))
   const first=Math.round(base*move.factor*(move.finish&&b.hp<=b.max/2?1.7:1))+(move.extra||0)
-  const hit=i===0?first:i===1?Math.round((base+2)*mul):i===3?id===7?base*3:Math.round((base*1.7+4)*mul)+(id===4?12:id===9?7:0):0
+  const hit=i===0?first:i===1?Math.round((base+2)*mul):i===3?id===7?base*3:Math.round((base*1.7+4)*mul)+(id===4?12:id===9?7:id===10?15:0):0
   const d=intent()
   const multiplier=(b.power?2:1)*(b.exposed?1.5:1)
   // The first technique pierces a ward. Other moves pay the defensive penalty.
@@ -179,19 +179,23 @@ function signature(id,x,y,dx,dy,contact,ultimate){
     ['..g.g.g..','...ggg...','g...w...g','.g..w..g.','ggwwwwwgg','.g..w..g.','g...w...g','...ggg...','..g.g.g..'],
     ['....g....','...ggg...','...gwg...','ggggwgggg','.ggwwwgg.','..ggwgg..','..ggggg..','.ggg.ggg.','.g.....g.'],
     ['...ggg...','.ggggggg.','.gwwgggg.','ggwgggggg','ggggggggg','gggggggwg','.gggggwg.','.ggggggg.','...ggg...'],
-    ['...ggg...','.ggggggg.','gwwgggggg','gwgggggwg','ggggggggg','.gggwggg.','..ggggg..','...ggg...','....g....']
+    ['...ggg...','.ggggggg.','gwwgggggg','gwgggggwg','ggggggggg','.gggwggg.','..ggggg..','...ggg...','....g....'],
+    ['gg.....gg','gwg...gwg','ggg...ggg','.ggg.ggg.','..ggggg..','...ggg...','....g....','...gwg...','..ggggg..'],
+    ['.....ggg.','....gwg..','...gwg...','..gwgggg.','.ggggwg..','....gg...','...gg....','..gg.....','.g.......'],
+    ['..g...g..','.gg...gg.','gwg...gwg','gwgg.ggwg','ggggggggg','.ggggggg.','...ggg...','...ggg...','..ggggg..'],
+    ['....g....','..ggwgg..','.gggwggg.','ggggwgggg','gwwwwwwwg','.gggwggg.','..ggwgg..','...ggg...','....g....']
   ]
   const img=PX.sheet(9,9)
-  PX.pen(img).stamp(0,0,masks[id],{w:'#fffbc7',g:['#7adf37','#68e6ff','#ff86b2','#b088ff','#ff6317','#ffbc21','#6de3ff','#ffdb51','#30caff','#ff537e'][id]})
+  PX.pen(img).stamp(0,0,masks[id],{w:'#fffbc7',g:['#7adf37','#68e6ff','#ff86b2','#b088ff','#ff6317','#ffbc21','#6de3ff','#ffdb51','#30caff','#ff537e','#79e26c','#ffd733','#ff7b43','#98f8ff'][id]})
   const canvas=PX.sheet(Math.ceil(innerWidth/2),Math.ceil(innerHeight/2))
   canvas.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:29'
   document.body.append(canvas)
   const g=canvas.getContext('2d')
   g.imageSmoothingEnabled=false
   const start=performance.now(),owner=battle
-  const tint=['#85ed36','#51fff3','#ff7eaa','#b689ff','#ff6b29','#ffcb40','#85efff','#df78ff','#22c9ff','#ff5285'][id]
+  const tint=['#85ed36','#51fff3','#ff7eaa','#b689ff','#ff6b29','#ffcb40','#85efff','#df78ff','#22c9ff','#ff5285','#67f489','#ffff5d','#ff753c','#8bdfff'][id]
   const radius=Math.min(110,innerWidth*.18,innerHeight*.17)
-  const falling=[2,6,7,9].includes(id)
+  const falling=[2,6,7,9,11,13].includes(id)
   const direction=-Math.sign(dx)
   const tau=Math.PI*2
   function stroke(color,width){
@@ -319,7 +323,7 @@ function impact(player,heavy,hit,contact,ultimate=false){
   const x=r.left+r.width*.5,y=r.top+r.height*.5
   const color=elements[typeOf(player?s.lead:battle.id)]
   attackMotion(src,el,a,r,heavy,hit,contact)
-  if(heavy&&hit)solidShot(player?s.lead:battle.id,a,x,y,contact)
+  if(heavy&&hit)solidShot(player?s.lead:battle.id,a,x,y,contact,stage(player?level(s.lead):battle.wild?1:battle.l))
   if(heavy&&hit)signature(player?s.lead:battle.id,x,y,a.left+a.width/2-x,a.top+a.height/2-y,contact,ultimate)
   if(reduce)return
   const mark=document.createElement('b')
@@ -353,18 +357,18 @@ async function playTurn(i){
   if(heal)juice()
   if(hit)b.power=false
   b.exposed=guard&&d.heavy
-  b.energy=ult?(id===1?1:id===9?2:0):Math.min(4,b.energy+(guard?2:heal||missed?0:useSkill?move.charge||1:1))
+  b.energy=ult?([1,11,12,13].includes(id)?1:id===9?2:0):Math.min(4,b.energy+(guard?2:heal||missed?0:useSkill?move.charge||1:1))
   b.cooldown=useSkill?2:Math.max(0,b.cooldown-1)
   if(useSkill){
     if(move.boost)b.power=true
     const recovery=move.drain?Math.floor(Math.min(b.hp,hit)/2):move.heal||0
     own(id).hp=Math.min(maxHP(id),own(id).hp+recovery)
   }
-  const block=guard||useSkill&&move.guard===1||ult&&[0,1,6,8].includes(id)
+  const block=guard||useSkill&&move.guard===1||ult&&[0,1,6,8,12].includes(id)
   if(ult){
-    const gain=id===2?22:id===5?Math.floor(Math.min(b.hp,hit)/2):id===8?10:0
+    const gain=id===2?22:id===5?Math.floor(Math.min(b.hp,hit)/2):id===8?10:id===13?18:0
     own(id).hp=Math.min(maxHP(id),own(id).hp+gain)
-    if(id===3)b.power=true
+    if(id===3||id===11)b.power=true
   }
   b.shield=block
   b.hp=Math.max(0,b.hp-hit)
@@ -526,7 +530,7 @@ $('switch').before(captureButton)
 $('hint').onclick=()=>{
   if(battle.live)return box('도형 상성표','<p>도형 기술과 특수기에 적용되는 게임 규칙이야.</p><div class="stats">'+types.map((t,i)=>t+' ▶ '+types[(i+1)%4]).join('<br>')+'</div><p>화살표 방향은 1.5배, 반대는 0.7배야. 나머지는 1배야. 첫 칸 기술은 상성을 무시하고 기력을 1 이상 얻어. 사용 후 두 턴은 몸통박치기로 바뀌어. 기술 버튼으로 바꿀 수 있어.</p><p>기력 4개로 특수기를 쓸 수 있어. 결계는 한 턴 동안 공격을 막고 기력 2개를 채워. 두 턴 연속으로는 쓸 수 없어.</p><p>상대 방벽은 첫 칸으로 뚫어. 강공을 결계로 막으면 다음 턴 공격이 1.5배야. 새 야생 친구에게 두 번째 기술을 쓰면 체력을 최소 1 남겨. 포획에 실패하면 상대가 반격해.</p>'+primary('close','계속하기'))
   box('도형 힌트','<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려 봐. 초록색 면이 밑면이야.</p><p>'+battle.q.hint+'</p>'+primary('close','대결로 돌아가기'))
-  model($('model'),shapes[battle.id])
+  model($('model'),shapes[battle.id],null,null,stage(battle.wild?1:battle.l))
 }
 $('leave').onclick=()=>{
   if(!battle||battle.capturing)return
@@ -535,9 +539,12 @@ $('leave').onclick=()=>{
 acts.quit=()=>{goBack();finish('quit')}
 $('audio').onclick=()=>{toggleEffects();$('audio').innerHTML='<i>'+icon(sound?'sound':'mute')+'</i>'}
 // Project the same base and apex used in the geometry quiz.
-function solidShot(id,a,x,y,contact){
+function solidShot(id,a,x,y,contact,rank){
+  const [width,height]=bodySize(id,rank)
+  const radius=Math.min(46,94/(height/width+.65))
+  const half=height/width*radius*.5
   const m=shapes[id],N=m.n||48,c=PX.sheet(144,144),g=c.getContext('2d')
-  const color=['#42dc65','#29dbce','#ff699b','#9961fc','#ff5628','#ffaa19','#61dfff','#c433ee','#199ef9','#f94681'][id]
+  const color=['#42dc65','#29dbce','#ff699b','#9961fc','#ff5628','#ffaa19','#61dfff','#c433ee','#199ef9','#f94681','#58c349','#ffb738','#ff7730','#51dcff'][id]
   const size=Math.min(182,innerWidth*.32,innerHeight*.3),start=performance.now()
   c.style.cssText='position:fixed;z-index:30;pointer-events:none;width:'+size+'px;height:'+size+'px;image-rendering:pixelated'
   c.className='solidShot'
@@ -557,9 +564,9 @@ function solidShot(id,a,x,y,contact){
     const scale=reduce?1:Math.min(1,phase*4)*(.72+.18*Math.sin(u*3.14)+fade*.55)
     g.scale(scale,scale)
     if(!reduce)g.rotate(Math.sin(phase*7)*.22)
-    const angle=i=>i*2*Math.PI/N+u*1.86-.53
-    const base=Array.from({length:N},(_,i)=>[38*Math.sin(angle(i)),24+15*Math.cos(angle(i))])
-    const cap=base.map(([X,Y])=>m.point?[0,-45]:[X,Y-49])
+    const angle=i=>(id===10?[-1.25,1.25,Math.PI-1.25,Math.PI+1.25][i]:i*2*Math.PI/N)+u*1.86-.53
+    const base=Array.from({length:N},(_,i)=>[radius*Math.sin(angle(i)),half+radius*.37*Math.cos(angle(i))])
+    const cap=base.map(([X,Y])=>m.point?[0,-half]:[X,Y-half*2])
     function face(points,fill,edge){
       g.beginPath()
       for(const p of points)g.lineTo(...p)
@@ -574,7 +581,7 @@ function solidShot(id,a,x,y,contact){
       const j=(i+1)%N
       if(base[j][0]<base[i][0])continue
       face([base[i],base[j],cap[j],cap[i]],base[i][0]<0?color+'bb':color+'ed',m.n?'white':null)
-      if(!m.n && (base[i][0]<-37.5||base[j][0]>37.5))face([base[i],cap[i]],null,'white')
+      if(!m.n && (base[i][0]<-radius+.4||base[j][0]>radius-.4))face([base[i],cap[i]],null,'white')
     }
     if(!m.point)face(cap,color+'dc','white')
     if(m.n)for(let [X,Y] of [...base,...cap]){g.fillStyle='#fffca1';g.fillRect(X-2,Y-2,5,5)}
