@@ -476,3 +476,42 @@ dialog p,.row,.choice.long{font-size:17px}
 .gateKeys .btn{min-width:0;padding-inline:6px;font-size:clamp(13px,3.7vw,18px)}
 .gateKeys .primary{flex:1}
 #gateHint{min-height:3em;margin-bottom:0}
+#opening{position:fixed;inset:0;z-index:12;background:#232359;overflow:hidden;text-align:center}
+#panorama{position:absolute;inset:0;width:100%;height:100%}
+#opening:before{content:'';position:absolute;z-index:1;top:4%;left:76%;width:14vh;height:3px;background:linear-gradient(90deg,#fffaba,transparent);animation:meteor 6s linear infinite;pointer-events:none}
+@keyframes meteor{0%{transform:rotate(-31deg);opacity:0}5%{opacity:1}21%,100%{transform:translate(-55vw,32vw) rotate(-31deg);opacity:0}}
+#mast{position:absolute;top:6%;width:100%;z-index:2;color:#fff7cd;text-shadow:0 3px #282145,2px 0 #282145,-2px 0 #282145}
+#titleMark{width:min(57dvh,81vw);image-rendering:pixelated;filter:drop-shadow(0 5px #30215699)}
+#mast h2{font-size:clamp(16px,3.4dvh,35px);letter-spacing:.17em}
+#mast h2:before,#mast h2:after{content:'✦';color:#ffdf51;margin:0 .5em}
+#companions{position:absolute;inset:auto 0 29%;display:flex;justify-content:center;align-items:end}
+#companions canvas{width:min(20dvh,28vw);animation:hop 2s ease-in-out infinite}
+#companions canvas:nth-child(2){width:min(23dvh,32vw);animation-delay:-.7s}
+#companions canvas:last-child{animation-delay:-1.4s}
+@keyframes hop{50%{transform:translateY(-5%)}}
+#openingMenu{position:absolute;inset:auto 0 4%;display:grid;justify-items:center;gap:10px}
+#openingMenu .btn{min-width:130px;min-height:clamp(38px,6vh,55px);font-size:clamp(15px,2.6vh,23px)}
+#openingMenu>.primary{width:275px}
+.resumeInfo{background:#151f40eb;color:white;padding:7px 13px;font-size:clamp(13px,2vh,19px)}
+.prologue{display:grid;grid-template-columns:auto 1fr;gap:6px 13px;text-align:left;width:min(94vw,610px);padding:17px;font-size:clamp(15px,2.3vh,21px);line-height:1.45}
+.prologue strong{color:#11665c}
+.prologue .portrait{width:clamp(48px,10vw,85px);image-rendering:pixelated}
+.prologue footer{grid-column:1/-1;text-align:right}
+@media(max-height:570px){
+ #mast{top:2%}
+ #titleMark{width:40dvh}
+ #openingMenu{bottom:2%;gap:5px}
+ #openingMenu>.primary{width:140px}
+ #openingMenu:has(.resumeInfo){grid-template-columns:auto auto;justify-content:center}
+ .resumeInfo{grid-column:1/-1}
+ #openingMenu .btn{min-width:90px;font-size:14px;min-height:34px}
+ .prologue{padding:9px 15px;gap:3px 9px;font-size:14px}
+ .prologue .portrait{width:46px}
+}
+@media(prefers-reduced-motion:reduce){#opening:before,#companions canvas{animation:none}}
+#opening:has(.prologue) #companions{bottom:34%}
+@media(max-width:520px){
+  .prologue{font-size:15px;gap:6px;padding:13px}
+  .prologue .btn{min-width:95px!important;font-size:15px!important}
+  #opening:has(.prologue) #companions{bottom:max(29%,215px)}
+}

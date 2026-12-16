@@ -87,8 +87,10 @@ function toast(msg){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)
 }
 function persist(){
+  s.savedAt=Date.now()
   const ok=save('rpg',s)
   if(!ok)toast('이 브라우저에는 기록을 저장할 수 없어.')
+  return ok
 }
 const art=(id,l=1,css='')=>'<canvas aria-label="'+titleAt(id,l)+'" class="sprite '+css+'" data-art="'+id+'" data-stage="'+stage(l)+'"></canvas>'
 function paint(root){root.querySelectorAll('canvas[data-art]').forEach(el=>sprite(el,+el.dataset.art,+el.dataset.stage))}
@@ -196,7 +198,9 @@ function quest(){
   box('모험 일지',face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 목적지를 누르면 길을 안내할게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별사탕 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
 }
 function settings(){
-  box('게임 설정','<p style="color:#187658">♪ '+tunes[currentTheme()].title+'</p>'+btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
+  const records=s.lead===null?btn('titleScreen','시작 화면'):
+    primary('saveList','게임 저장')+' '+btn('loadList','불러오기')+' '+btn('titleScreen','시작 화면')
+  box('게임 설정',records+'<p style="color:#187658">♪ '+tunes[currentTheme()].title+'</p>'+btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
     '<p><label for="musicVolume">음악 크기 </label><input type="range" id="musicVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+musicLevel+'"> <output id="musicValue">'+musicLevel+'%</output></p>'+
     '<p><label for="soundVolume">효과음 크기 </label><input type="range" id="soundVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+soundLevel+'"> <output id="soundValue">'+soundLevel+'%</output></p>'+
     '<p>가고 싶은 곳을 누르거나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 상대 체력이 절반 이하면 야생 도형몬을 잡을 수 있어.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 친구 목록에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지역 이름을 누르면 목적지를 찾아갈 수 있어. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))

@@ -378,7 +378,7 @@ function render(now){
 }
 function frame(now){
   requestAnimationFrame(frame)
-  if(battle||popup.open)return
+  if(battle||popup.open||!$('opening').hidden)return
   if(s.lead!==null){
     if(step&&now-step.start>=step.ms)arrive()
     if(!step&&!battle&&!popup.open)move(now)
@@ -404,7 +404,7 @@ view.onclick=e=>{
 }
 const directions={ArrowUp:1,ArrowDown:0,ArrowLeft:2,ArrowRight:3,KeyW:1,KeyS:0,KeyA:2,KeyD:3}
 document.addEventListener('keydown',e=>{
-  if(popup.open||e.altKey||e.ctrlKey||e.metaKey)return
+  if(popup.open||!$('opening').hidden||e.altKey||e.ctrlKey||e.metaKey)return
   if(battle){
     if(!e.repeat&&/^[1-4]$/.test(e.key))answer(+e.key-1)
     return
@@ -433,6 +433,7 @@ $('party').onclick=team
 $('bag').onclick=()=>bag()
 $('settings').onclick=settings
 const acts={
+  ...openingActions,
   waterGate:sluiceIntro,gatePlay:startSluice,gateTurn:turnSluice,gateUse:trySluice,
   followRoad:i=>walkPass(i===1),roadInfo:passInfo,solvePass,
   retryTrail:()=>openTrail(s.zone,s.trail.floor),
@@ -444,6 +445,7 @@ const acts={
   },
   choose(id){
     if(s.lead!==null)return
+    previousAdventure=null
     recruit(id);persist();goBack();build();fx('cry',id)
     toast('북쪽 길을 따라 새싹 초원으로 가 보자!')
   },
@@ -459,8 +461,7 @@ const acts={
   music(){music=!music;save('music',music);syncTrack();settings()},
   sound(){toggleEffects();settings()},
   credits(){notice('제작 정보','도형몬 · 별빛 리그의 모험<br>지도와 캐릭터는 픽셀로 직접 그렸어.<br>음악과 효과음은 게임 안에서 연주해.<br><br>글꼴 · 갈무리11 Bold (이민서, OFL 1.1)')},
-  reset(){box('새 모험을 시작할까?','<p>현재 기기의 도감, 배지, 성장 기록이 모두 사라져. 되돌릴 수 없어.</p>'+btn('erase','기록 지우기')+' '+primary('close','취소'))},
-  erase(){s=fresh();save('dex',[]);persist();goBack();build()}
+  reset:askNewAdventure
 }
 document.addEventListener('click',e=>{
   const button=e.target.closest('button')
@@ -471,4 +472,5 @@ document.addEventListener('click',e=>{
   acts[action]?.(Number(value))
 })
 build()
+titleScreen()
 requestAnimationFrame(frame)

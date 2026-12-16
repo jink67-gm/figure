@@ -8,6 +8,12 @@
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
+<section id="opening" aria-label="도형몬 시작 화면">
+  <canvas id="panorama" aria-hidden="true"></canvas>
+  <div id="mast"><img id="titleMark" alt="도형몬"><h2>별빛 리그의 모험</h2></div>
+  <div id="companions"></div>
+  <div id="openingMenu"></div>
+</section>
 <main id="world">
 <canvas id="land" aria-label="탐험 지도. 원하는 곳을 누르거나 방향키로 이동하세요."></canvas>
 <div class="hud">
@@ -68,6 +74,7 @@
 <script src="trails.js"></script>
 <script src="roads.js"></script>
 <script src="sluice.js"></script>
+<script src="opening.js"></script>
 <script src="world.js"></script>
 <script src="arena.js"></script>
 <script src="battle.js"></script>

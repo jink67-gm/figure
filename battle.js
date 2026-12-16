@@ -154,7 +154,7 @@ function moves(){
   battleScene()
 }
 // Each species has a distinct 9-pixel sprite for its signature move.
-function signature(id,x,y,dx,dy){
+function signature(id,x,y,dx,dy,contact,ultimate){
   const masks=[
     ['.......gg','....gggwg','..ggggwgg','.ggggwggg','.gggwggg.','.ggwggg..','.gwgg....','.w.......','w........'],
     ['gg.......','gwwgg....','.ggwwgg..','ggggwwggg','.ggggwwwg','...gggwg.','..gggwg..','....gg...','.........'],
@@ -169,20 +169,105 @@ function signature(id,x,y,dx,dy){
   ]
   const img=PX.sheet(9,9)
   PX.pen(img).stamp(0,0,masks[id],{w:'#fffbc7',g:['#7adf37','#68e6ff','#ff86b2','#b088ff','#ff6317','#ffbc21','#6de3ff','#ffdb51','#30caff','#ff537e'][id]})
-  for(let j=0;j<10;j++){
-    const token=img.cloneNode()
-    token.getContext('2d').drawImage(img,0,0)
-    token.style.cssText='position:fixed;left:'+x+'px;top:'+y+'px;width:clamp(23px,4vw,54px);image-rendering:pixelated;z-index:88;pointer-events:none;filter:drop-shadow(2px 2px #302444)'
-    document.body.append(token)
-    const a=j*Math.PI/5,r=Math.min(105,innerWidth*.17),u=r*Math.cos(a),v=r*Math.sin(a)
-    const fall=[2,6,7,9].includes(id)
-    token.animate([
-      {translate:(fall?u:dx)+'px '+(fall?-240:dy)+'px',scale:.45},
-      {translate:(fall?u:dx/2+u)+'px '+(fall?-110:dy/2+v)+'px',rotate:(id%2?120:30)+'deg'},
-      {translate:'0px 0px',scale:1.2,offset:.72},
-      {translate:u+'px '+v+'px',scale:.5,opacity:0}
-    ],{duration:510,delay:j*17}).onfinish=()=>token.remove()
+  const canvas=PX.sheet(Math.ceil(innerWidth/2),Math.ceil(innerHeight/2))
+  canvas.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:29'
+  document.body.append(canvas)
+  const g=canvas.getContext('2d')
+  g.imageSmoothingEnabled=false
+  const start=performance.now(),owner=battle
+  const tint=['#85ed36','#51fff3','#ff7eaa','#b689ff','#ff6b29','#ffcb40','#85efff','#df78ff','#22c9ff','#ff5285'][id]
+  const radius=Math.min(110,innerWidth*.18,innerHeight*.17)
+  const falling=[2,6,7,9].includes(id)
+  const direction=-Math.sign(dx)
+  const tau=Math.PI*2
+  function stroke(color,width){
+    g.strokeStyle=color
+    g.lineWidth=width
+    g.stroke()
   }
+  function particle(px,py,size,angle){
+    g.save()
+    g.translate(px,py)
+    g.rotate(angle)
+    g.drawImage(img,-size/2,-size/2,size,size)
+    g.restore()
+  }
+  function paint(now){
+    const elapsed=Math.max(0,now-start)
+    const phase=reduce?.645:Math.min(1,elapsed/contact)
+    const burst=reduce?0:Math.max(0,(elapsed-contact)/290)
+    if(burst>=1||battle!==owner)return canvas.remove()
+    const fly=Math.max(0,(phase-.26)/.74)
+    const travel=fly*fly*(3-2*fly)
+    const cx=x+dx*(1-travel),cy=y+dy*(1-travel)-32*Math.sin(travel*Math.PI)
+    const strength=Math.min(1,phase*5)*(1-burst)
+    const radiusNow=radius*strength
+    g.setTransform(.5,0,0,.5,0,0)
+    g.clearRect(0,0,canvas.width*2,canvas.height*2)
+    g.fillStyle='rgba(16,12,54,'+(strength*(ultimate?.36:.14))+')'
+    g.fillRect(0,0,innerWidth,innerHeight)
+    const glow=g.createRadialGradient(cx,cy,0,cx,cy,radius*1.5)
+    glow.addColorStop(0,'#ffffea')
+    glow.addColorStop(.45,tint+'b0')
+    glow.addColorStop(1,tint+'00')
+    g.globalAlpha=strength
+    g.fillStyle=glow
+    g.fillRect(cx-radius*2,cy-radius*2,radius*4,radius*4)
+    g.lineCap='round'
+    if(!burst){
+      // A spinning column, a breaking wave, or a stream of elemental sparks.
+      for(let j=0;j<6;j++){
+        const a=j*tau/6+phase*9
+        g.beginPath()
+        if(id===0||id===1){
+          const width=radiusNow*(.38+j*.13)
+          g.ellipse(cx,cy+radiusNow*(.69-j*.28),width,width*.29,-.16*direction,a,a+4.5)
+        }else if(id===8){
+          const wave=radiusNow*(1-j*.09)
+          g.moveTo(cx-direction*wave*1.8,cy+wave*.7)
+          g.bezierCurveTo(cx,cy+wave,cx-wave*direction,cy-wave*1.6,cx+direction*wave*.8,cy-wave*.65)
+          g.quadraticCurveTo(cx+wave*direction*.1,cy-wave*.57,cx+wave*direction*.55,cy+wave*.1)
+        }else{
+          g.moveTo(cx,cy)
+          g.quadraticCurveTo(cx+dx*.19,cy+Math.cos(a)*radiusNow,cx+dx*.43*travel,cy+dy*.43*travel+Math.sin(a)*radiusNow*.65)
+        }
+        stroke(tint,8)
+        stroke('#ffffd4',2)
+      }
+      for(let j=0;j<(ultimate?28:16);j++){
+        const angle=phase*10+j*2.4
+        const v=(j*.618+phase*1.7)%1
+        const distance=radiusNow*(.55+.6*v)
+        let X=cx+Math.cos(angle)*distance,Y=cy+Math.sin(angle)*distance*.7
+        if(id===0||id===1)Y=cy+(v-.5)*radiusNow*1.8+Math.sin(angle)*distance*.25
+        if(id===8)Y=cy-radiusNow*(1.2*v-.4)
+        if(falling&&travel>.26){
+          X=x+Math.cos(j*4)*radiusNow
+          Y=y-v*radiusNow*2.2
+        }
+        particle(X,Y,radius*(.12+.18*v),angle)
+      }
+    }else{
+      const spread=radius*Math.sqrt(burst)*(ultimate?1.65:1.22)
+      g.beginPath()
+      g.arc(x,y,spread,0,tau)
+      stroke(tint,14*(1-burst))
+      stroke('white',4*(1-burst))
+      for(let j=0;j<24;j++){
+        const a=j*tau/24
+        const length=spread*(j%2?1.13:.7)
+        const u=Math.cos(a)*length,v=Math.sin(a)*length
+        g.beginPath()
+        g.moveTo(x+u*.38,y+v*.38)
+        g.lineTo(x+u,y+v)
+        stroke(j%2?tint:'#fff9a5',5*(1-burst))
+        particle(x+u,y+v,radius*.29,a+burst*4)
+      }
+    }
+    if(reduce)setTimeout(()=>canvas.remove(),contact)
+    else requestAnimationFrame(paint)
+  }
+  requestAnimationFrame(paint)
 }
 // Move the two sprites along the line between their feet. Keep the status
 // panels and ground fixed, and preserve the player's horizontal reflection.
@@ -213,7 +298,7 @@ function attackMotion(src,target,a,r,heavy,hit,contact){
     pose(target,1,0)
   ],{duration:reduce?155:295,delay:contact})
 }
-function impact(player,heavy,hit,contact){
+function impact(player,heavy,hit,contact,ultimate=false){
   const el=$(player?'theirs':'mine').querySelector('canvas')
   const src=$(player?'mine':'theirs').querySelector('canvas')
   const a=src.getBoundingClientRect(),r=el.getBoundingClientRect()
@@ -221,6 +306,7 @@ function impact(player,heavy,hit,contact){
   const color=elements[typeOf(player?s.lead:battle.id)]
   attackMotion(src,el,a,r,heavy,hit,contact)
   if(heavy&&hit)solidShot(player?s.lead:battle.id,a,x,y,contact)
+  if(heavy&&hit)signature(player?s.lead:battle.id,x,y,a.left+a.width/2-x,a.top+a.height/2-y,contact,ultimate)
   if(reduce)return
   const mark=document.createElement('b')
   mark.className='hitNum'
@@ -228,7 +314,7 @@ function impact(player,heavy,hit,contact){
   mark.style.cssText='left:'+x+'px;top:'+y+'px;color:'+(heavy?'#ffdc48':'white')
   document.body.append(mark)
   mark.animate([{opacity:0},{opacity:1,offset:.12},{marginTop:'-50px',opacity:0}],{duration:440,delay:contact,fill:'backwards'}).onfinish=()=>mark.remove()
-  if(heavy&&hit)return signature(player?s.lead:battle.id,x,y,a.left+a.width/2-x,a.top+a.height/2-y)
+  if(heavy&&hit)return
   for(let j=0;j<3;j++){
     const token=document.createElement('i')
     token.className='bolt'
@@ -267,22 +353,22 @@ async function playTurn(i){
   b.shield=block
   b.hp=Math.max(0,b.hp-hit)
   $('question').textContent=title+'!　'+(ult?bonuses[id]:guard?'기력 +2':heal?'체력 회복':useSkill?move.desc:i===1&&advantage(id,b.id)>1?'효과가 굉장해!':'기력 +1')
-  const contact=ult||useSkill||i===1?460:180
-  if(hit)impact(true,ult||useSkill||i===1,hit,contact)
+  const contact=ult&&!reduce?770:useSkill||ult||i===1?480:180
+  if(hit)impact(true,ult||useSkill||i===1,hit,contact,ult)
   if(!heal)fx(ult||useSkill?'special':guard?'guard':i===1?'strike':'basic',ult||useSkill?id:typeOf(id))
   if(hit)await wait(contact)
   drawBattle()
-  await wait(730-(hit?contact:0))
+  await wait(hit?Math.max(310,730-contact):730)
   if(b.hp){
     const loss=block?0:Math.round(d.hit*(1-(useSkill?move.guard||0:0)))
     own(id).hp=Math.max(0,own(id).hp-loss)
     $('question').textContent=b.foe+'의 '+d.name+'!　'+(block?'막아 냈어!':'HP −'+loss)
-    const counter=d.heavy||b.turn%3===0?420:180
+    const counter=d.heavy&&!reduce?680:d.heavy||b.turn%3===0?420:180
     fx(block?'block':d.heavy?'special':b.turn%3===1?'basic':'strike',d.heavy?b.id:typeOf(b.id),block?counter/1000:0)
-    impact(false,d.heavy||b.turn%3===0,loss,counter)
+    impact(false,d.heavy||b.turn%3===0,loss,counter,d.heavy)
     await wait(counter)
     drawBattle()
-    await wait(710-counter)
+    await wait(Math.max(310,710-counter))
   }
   b.shield=false;b.turn++
   for(const el of document.querySelectorAll('#game button'))el.disabled=false
@@ -387,16 +473,20 @@ function solidShot(id,a,x,y,contact){
   c.className='solidShot'
   document.body.append(c)
   function frame(now){
-    const t=now-start,u=reduce?.53:Math.min(1,t/contact),fade=Math.max(0,t-contact)/240
+    const t=Math.max(0,now-start),phase=Math.min(1,t/contact)
+    const fly=Math.max(0,(phase-.26)/.74)
+    const u=reduce?.53:fly*fly*(3-2*fly)
+    const fade=Math.max(0,t-contact)/160
     if(fade>=1)return c.remove()
     const ox=a.left+a.width/2,oy=a.top+a.height/2
     c.style.left=ox+(x-ox)*u-size/2+'px'
-    c.style.top=oy+(y-oy)*u-size/2-34*Math.sin(u*Math.PI)+'px'
+    c.style.top=oy+(y-oy)*u-size/2-32*Math.sin(u*Math.PI)+'px'
     c.style.opacity=1-fade
     g.clearRect(0,0,144,144)
     g.save();g.translate(72,72)
-    const scale=reduce?1:.63+.45*Math.sin(u*2.3)+fade*.45
+    const scale=reduce?1:Math.min(1,phase*4)*(.72+.18*Math.sin(u*3.14)+fade*.55)
     g.scale(scale,scale)
+    if(!reduce)g.rotate(Math.sin(phase*7)*.22)
     const angle=i=>i*2*Math.PI/N+u*1.86-.53
     const base=Array.from({length:N},(_,i)=>[38*Math.sin(angle(i)),24+15*Math.cos(angle(i))])
     const cap=base.map(([X,Y])=>m.point?[0,-45]:[X,Y-49])
@@ -405,7 +495,7 @@ function solidShot(id,a,x,y,contact){
       for(const p of points)g.lineTo(...p)
       g.closePath()
       if(fill){g.fillStyle=fill;g.fill()}
-      if(edge){g.strokeStyle='#243153';g.lineWidth=4;g.stroke();g.strokeStyle=edge;g.lineWidth=2;g.stroke()}
+      if(edge){g.strokeStyle=color;g.lineWidth=4;g.stroke();g.strokeStyle=edge;g.lineWidth=2;g.stroke()}
     }
     g.shadowColor=color;g.shadowBlur=8
     face(base,color+'aa','#fffacd')
@@ -418,11 +508,6 @@ function solidShot(id,a,x,y,contact){
     }
     if(!m.point)face(cap,color+'dc','white')
     if(m.n)for(let [X,Y] of [...base,...cap]){g.fillStyle='#fffca1';g.fillRect(X-2,Y-2,5,5)}
-    for(let i=0;i<9;i++){
-      g.rotate(Math.PI*2/9)
-      g.fillStyle=i%2?'white':color
-      g.fillRect(49+3*Math.sin(i+u*7),-6,3,7)
-    }
     g.restore()
     requestAnimationFrame(frame)
   }
