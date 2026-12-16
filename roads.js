@@ -171,7 +171,7 @@ function makePass(n){
 const riddles=[null,
   [['삼각기둥의 밑면과 같은 발판을 골라 줘.','삼각형','사각형','육각형'],['오각기둥의 옆면 수만큼 돌을 놓자.','5개','6개','7개']],
   [['사각기둥의 꼭짓점 수만큼 가지를 자르자.','8개','4개','12개'],['삼각뿔의 모서리 수만큼 덩굴을 자르자.','6개','4개','9개']],
-  [['오각뿔의 면 수만큼 바위를 두드려!','6번','5번','10번'],['육각기둥의 모서리 수와 같은 금을 찾아 봐.','18개','12개','8개']],
+  [['오각뿔의 면 수만큼 바위를 두드려!','6번','5번','10번'],['육각기둥의 모서리 수만큼 바위에 금을 그어 봐.','18개','12개','8개']],
   [['원기둥의 밑면과 같은 모양의 튜브를 골라 줘.','원','삼각형','직사각형'],['밑면이 하나이고 옆면이 굽은 부표를 잡아!','원뿔','원기둥','삼각뿔']],
   [['밑면이 육각형이고 옆면이 삼각형인 돌을 놓자.','육각뿔','육각기둥','삼각기둥'],['면이 7개이고 꼭짓점이 10개인 마지막 다리 조각은?','오각기둥','육각뿔','오각뿔']]
 ]
@@ -180,8 +180,9 @@ function crossPass(v){
   if(!knowsMove(n))return passInfo(n)
   const [q,...answers]=riddles[n][v.n]
   map.test=v
-  box(fieldMoves[n-1]+' · '+(v.n+1)+'/2',art(s.lead,level(s.lead),'award')+
-    '<p>'+nick(s.lead)+'와 함께 길을 열자!<br>'+q+'</p>'+shuffled([0,1,2]).map(j=>btn('solvePass:'+j,answers[j])).join(' ')+'<p id="passReply"></p>')
+  const subject=[[1,2],[0,4],[6,3],[8,null],[null,null]][n-1][v.n]
+  fieldPuzzle(fieldMoves[n-1]+' · '+(v.n+1)+'/2',shapes[subject],q,answers,'solvePass','passReply',
+    q.includes('꼭짓점')?'corners':q.includes('모서리')?'edge':null)
 }
 function solvePass(j){
   const v=map.test,n=s.pass

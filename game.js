@@ -60,6 +60,7 @@ const own=id=>s.collection[id]
 const badges=()=>s.won.filter(i=>i<4).length
 function recruit(id,l=1){
   if(own(id))return
+  s.order=[...partyOrder(),id]
   s.collection[id]={xp:milestones[l-1],hp:1,tech:0}
   own(id).hp=maxHP(id)
   if(s.lead===null)s.lead=id
@@ -122,7 +123,70 @@ function member(id){
   return art(id,level(id))+'<span>'+nick(id)+' <small>Lv.'+level(id)+' · HP '+own(id).hp+'/'+maxHP(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
 }
 function partyOrder(){
-  return [s.lead,...ids().filter(id=>id!==s.lead)]
+  // Older saves showed the walking partner first. Append later catches in capture order.
+  const order=s.order??[s.lead]
+  return [...new Set([...order,...ids()])].filter(id=>own(id))
+}
+function dexIds(){
+  return [...new Set([...(s.registered??[]),...ids()])]
+}
+function manageTeam(focusId){
+  if(battle)return
+  const order=partyOrder()
+  const scroll=popup.scrollTop
+  const rows=order.map((id,index)=>{
+    const name=nick(id)
+    const arrow=(action,label,symbol,disabled)=>'<button class="sortKey" aria-label="'+name+' '+label+'" data-act="'+action+':'+id+'" '+(disabled?'disabled':'')+'>'+symbol+'</button>'
+    return '<div class="sortRow" id="friend'+id+'">'+art(id,level(id))+
+      '<span>'+name+'<small>Lv.'+level(id)+(s.lead===id?' · 동행':'')+'</small></span>'+
+      arrow('moveUp','위로','▲',index===0)+arrow('moveDown','아래로','▼',index===order.length-1)+
+      (order.length>1?btn('askRelease:'+id,'방출','releaseKey'):'')+'</div>'
+  })
+  box('목록 편집','<p class="note">▲ ▼ 로 순서를 바꾸면 바로 저장돼.</p>'+rows.join('')+primary('team','완료'))
+  if(Number.isInteger(focusId)){
+    popup.scrollTop=scroll
+    $('friend'+focusId).scrollIntoView({block:'nearest'})
+  }
+}
+function moveFriend(id,delta){
+  if(battle)return
+  const order=partyOrder()
+  const from=order.indexOf(id),to=from+delta
+  if(from<0||to<0||to>=order.length)return
+  order.splice(from,1)
+  order.splice(to,0,id)
+  const old=s.order
+  s.order=order
+  if(!persist()){
+    s.order=old
+    return notice('저장 실패','브라우저의 저장 공간을 확인해 줘.','team')
+  }
+  manageTeam(id)
+}
+function releaseFriend(id,confirm=false){
+  if(battle||!own(id))return
+  const remaining=partyOrder().filter(other=>other!==id)
+  const next=id===s.lead?remaining.find(other=>own(other).hp>0):s.lead
+  if(!remaining.length)return notice('방출할 수 없어','마지막 친구는 함께 모험해야 해.','team')
+  if(next===undefined)return notice('회복이 필요해','다른 친구를 먼저 회복시켜 줘.','team')
+  const name=nick(id)
+  if(!confirm){
+    const partner=id===s.lead?'<p>'+nick(next)+'와 함께 걷게 돼.</p>':''
+    return box('방출할까?',art(id,level(id),'award')+'<p>'+name+' · Lv.'+level(id)+'<br>'+shapes[id].solid+'</p>'+
+      '<p>도감에는 기록이 남아. 다시 잡으면 처음부터 키워야 해.</p>'+partner+
+      primary('manageTeam','취소')+' '+btn('release:'+id,'방출하기','btn releaseKey'))
+  }
+  const previous=s
+  const collection={...s.collection}
+  delete collection[id]
+  s={...s,registered:dexIds(),collection,order:remaining,lead:next}
+  if(!persist()){
+    s=previous
+    return notice('저장 실패','저장 공간을 확인하고 다시 시도해 줘.','team')
+  }
+  hud()
+  follower()
+  box('자연으로 돌아갔어','<p>'+name+'에게 작별 인사를 했어.</p>'+primary('team','내 도형몬'))
 }
 function team(){
   const rows=partyOrder().map(id=>{
@@ -135,10 +199,10 @@ function team(){
     const action=active?'<em>동행 중</em>':own(id).hp?btn('swap:'+id,'동행') :btn('bag','회복')
     return '<div class="row friend'+(active?' selected':'')+'">'+btn('inspect:'+id,info,'profile')+action+'</div>'
   })
-  box(battle?'교체할 친구 선택':'내 도형몬 · '+ids().length,(battle?'':btn('dex','전체 도감 '+ids().length+'/10'))+rows.join(''))
+  box(battle?'교체할 친구 선택':'내 도형몬 · '+ids().length,(battle?'':btn('dex','도감 '+dexIds().length+'/10')+' '+btn('manageTeam','목록 편집'))+rows.join(''))
 }
 function dex(){
-  box('도형몬 도감　'+ids().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:places[i]+' · 서식지'),'tile'+(own(id)?'':' locked'))).join('')+'</div>').join(''))
+  box('도형몬 도감　'+dexIds().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:dexIds().includes(id)?names[id]+' · 등록됨':places[i]+' · 서식지'),'tile'+(dexIds().includes(id)?'':' locked'))).join('')+'</div>').join(''))
 }
 function inspect(id){
   const m=shapes[id],l=level(id),st=stage(l)
@@ -213,10 +277,10 @@ function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,
 function record(){
   box(s.won.includes(4)?'별빛 리그 챔피언':'나의 배지　'+badges()+'/4',gyms.map((g,i)=>
     btn('roadInfo:'+(i+1),'<div class="'+(s.won.includes(i)?'':'dim')+'">'+medal(i)+'</div><span>'+g.badge+(i<4?' 배지':'')+'<small>'+g.name+' · '+(i===4?'마을 천문대':areas[i+1]+' · '+fieldMoves[i+1])+'</small></span><em>'+(s.won.includes(i)?'획득':'위치')+'</em>','row')).join('')+
-    '<p>대결 '+s.wins+'승　정답 '+s.correct+'개　도감 '+ids().length+'/10</p>'+btn('quest','모험 일지'))
+    '<p>대결 '+s.wins+'승　정답 '+s.correct+'개　도감 '+dexIds().length+'/10</p>'+btn('quest','모험 일지'))
 }
 function quest(){
-  let list=[[ids().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[ids().length===10,'도감 완성하기']]
+  let list=[[dexIds().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[dexIds().length===10,'도감 완성하기']]
   box('모험 일지',face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 누르면 위치를 알려 줄게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별사탕 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
 }
 function settings(){

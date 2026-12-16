@@ -264,7 +264,7 @@ function axe(cell){
   const answer=second?(m.point?'1개':'2개'):m.base
   const choices=second?['0개','1개','2개']:shuffled([answer,...shuffled(['삼각형','사각형','오각형','육각형','원'].filter(v=>v!==answer)).slice(0,2)])
   map.vine={cell,correct:choices.indexOf(answer)}
-  box(nick(s.lead)+'의 덩굴 베기',art(s.lead,level(s.lead),'award')+'<p>'+m.solid+'의 밑면'+(second?'은 몇 개일까?':'은 어떤 모양일까?')+'</p>'+choices.map((v,i)=>btn('chop:'+i,v)).join(' ')+'<p id="cutHint"></p>')
+  fieldPuzzle(nick(s.lead)+'의 덩굴 베기',m,m.solid+'의 밑면'+(second?'은 모두 몇 개일까?':'은 어떤 모양일까?'),choices,'chop','cutHint')
 }
 function chop(i){
   const {cell,correct}=map.vine

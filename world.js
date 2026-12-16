@@ -415,6 +415,8 @@ $('bag').onclick=()=>bag()
 $('settings').onclick=fieldMenu
 const acts={
   ...openingActions,
+  manageTeam,moveUp:id=>moveFriend(id,-1),moveDown:id=>moveFriend(id,1),
+  askRelease:id=>releaseFriend(id),release:id=>releaseFriend(id,true),
   waterGate:sluiceIntro,gatePlay:startSluice,gateTurn:turnSluice,gateUse:trySluice,
   settings,chooseItem,dex,regionMap,secretMap:()=>box('보석 수첩',trailList()),roadInfo:passInfo,solvePass,
   retryTrail:()=>openTrail(s.zone,s.trail.floor),

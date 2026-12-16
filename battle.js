@@ -32,9 +32,7 @@ function enemy(){
   fx('cry',b.id,b.live?0:.12)
   b.foe=titleAt(b.id,b.wild?1:b.l)
   if(b.live)return moves()
-  const bank=questions({...shapes[b.id],name:b.foe})
-  b.deck=[bank[0],...shuffled(bank.slice(1)).slice(0,2)]
-  studyOpponent()
+  b.deck=quizDeck({...shapes[b.id],name:b.foe})
   nextQuestion()
 }
 function studyOpponent(){
@@ -46,7 +44,7 @@ function studyOpponent(){
     views.forEach((el,i)=>el.setAttribute('aria-pressed',i===view&&!drag?'true':'false'))
     c.setAttribute('aria-label',b.foe+(view===1?' 뒷모습':' 앞모습'))
   }
-  const select=model($('solid'),m,update)
+  const select=model($('solid'),m,update,b.q.focus)
   views.forEach((el,i)=>el.onclick=()=>select(i))
   select(0)
 }
@@ -77,16 +75,18 @@ function nextQuestion(){
   $('catchNow').hidden=true
   $('hint').innerHTML='<i>'+icon('bulb')+'</i>힌트'
   b.q=b.deck.shift()
+  studyOpponent()
   drawBattle()
   const q=b.q
-  $('question').innerHTML=q.text+ '<small style="display:block;font-size:14px;margin-top:6px;color:#177356">정답마다 기력 +1　·　몸통을 돌려 봐!</small>'
+  $('question').innerHTML=q.text+ '<small style="display:block;font-size:14px;margin-top:6px;color:#177356">정답마다 기력 +1　·　'+(q.visual?'그림을 골라 봐!':'몸통을 돌려 봐!')+'</small>'
   $('choices').replaceChildren()
   q.options.forEach((option,i)=>{
     const btn=document.createElement('button')
     btn.className='choice'+(option.length>5?' long':'')
-    const polygon={삼각형:'20,3 38,35 2,35',사각형:'4,4 36,4 36,36 4,36',오각형:'20,2 38,15 31,36 9,36 2,15',육각형:'20,2 36,11 36,29 20,38 4,29 4,11'}[option]
-    if(polygon)btn.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="'+polygon+'" fill="var(--pic)" stroke="var(--edge)" stroke-width="3" stroke-linejoin="round"/></svg>'
-    if(option.endsWith('개'))btn.innerHTML='<small>'+option+'</small>'
+    if(q.visual){
+      btn.className='choice diagram'
+      btn.append(String(i+1),quizDrawing(option,q.visual))
+    }else if(option.endsWith('개'))btn.innerHTML='<small>'+option+'</small>'
     else btn.append(option)
     btn.onclick=()=>answer(i)
     $('choices').append(btn)
@@ -101,7 +101,7 @@ function answer(i){
   if(right){b.energy++;s.correct++}
   fx(right?'correct':'miss')
   b.round++
-  report((right?'정답! 기력 +1':'정답은 '+b.q.correct)+'　◆ '+b.energy+'/4',b.q.why,b.round===3?'기력 '+b.energy+'로 배틀 시작':'다음 문제',()=>{
+  report((right?'정답! 기력 +1':'정답은 '+(b.q.visual?(b.q.options.indexOf(b.q.correct)+1)+'번 · ':'')+b.q.correct)+'　◆ '+b.energy+'/4',b.q.why,b.round===3?'기력 '+b.energy+'로 배틀 시작':'다음 문제',()=>{
     if(b.round===3){b.live=true;fx('start');syncTrack();moves()}else nextQuestion()
   })
 }
@@ -395,7 +395,7 @@ async function playTurn(i){
   }
   if(!own(id).hp){
     fx('faint')
-    const next=ids().find(k=>own(k).hp>0)
+    const next=partyOrder().find(k=>own(k).hp>0)
     if(next===undefined)return report('모두 지쳤어!','마을에서 쉬었다가 다시 도전해 보자.','회복소로',()=>finish('lost'))
     return report(nick(id)+'의 체력이 다했어!',nick(next)+' 출전 준비!','계속',()=>{s.lead=next;fx('cry',next);moves()})
   }
@@ -483,7 +483,7 @@ function finish(outcome){
   }
   if(outcome==='quit'){
     if(!own(s.lead).hp){
-      s.lead=ids().find(j=>own(j).hp>0)??s.lead
+      s.lead=partyOrder().find(j=>own(j).hp>0)??s.lead
       if(!own(s.lead).hp){returnAfterLoss();recover();return}
     }
     persist();build();return

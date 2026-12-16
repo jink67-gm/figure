@@ -580,4 +580,29 @@ dialog p,.row,.choice.long{font-size:17px}
 .item em,.friend em{font-style:normal;font-size:15px}
 #popup .item{padding:15px 12px}
 #popup .item:not(.future) em{background:#ffda4b;color:#2b2b3a;padding:7px 10px;box-shadow:0 3px #b67520}
+.sortRow{display:flex;align-items:center;gap:6px;margin:6px 0;padding:7px;background:#f3ebd3;text-align:left;font-size:16px}
+.sortRow canvas{width:48px}
+.sortRow span{flex:1}
+.sortRow small{display:block;color:#286556;margin-top:4px}
+.sortKey,.releaseKey{padding:7px;border:2px solid #29324b;background:#fffefa;min-height:40px}
+.sortKey{width:40px}
+.sortKey:disabled{opacity:.25}
+.releaseKey{color:#9c3425;border-color:#af6149;background:#fff0dc}
+@media(max-width:460px){
+ .sortRow{gap:3px;padding:5px 2px;font-size:14px}
+ .sortRow canvas{width:34px}
+ .sortRow small{font-size:11px}
+ .sortKey{width:34px}
+ .sortRow .releaseKey{padding:5px}
+}
+.choice.diagram{display:flex;align-items:center;justify-content:center;gap:3px}
+.choice.diagram .answerArt{width:min(82%,138px);height:clamp(56px,11vh,100px);object-fit:contain;image-rendering:auto;pointer-events:none}
+@media(max-width:700px){.choice.diagram .answerArt{height:clamp(46px,8vh,75px)}}
+@media(max-height:530px){.choice.diagram .answerArt{height:44px}}
+.fieldAnswers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fieldAnswers .btn{display:flex;flex-direction:column;align-items:center;font-size:clamp(13px,3.6vw,18px);padding:6px 0;gap:3px}
+.fieldAnswers canvas{width:100%;height:clamp(48px,10vh,96px);object-fit:contain;image-rendering:auto;pointer-events:none}
+
+
+
 
