@@ -199,10 +199,22 @@ function team(){
 function dex(){
   box('도형몬 도감　'+dexIds().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:dexIds().includes(id)?names[id]+' · 등록됨':places[i]+' · 서식지'),'tile'+(dexIds().includes(id)?'':' locked'))).join('')+'</div>').join(''))
 }
+const fieldNotes=[
+  '새싹 거북의 등딱지는 사각기둥이야. 새싹 아래의 사각형을 찾아봐.',
+  '바람을 타는 날치야. 등지느러미 아래에 삼각형 밑면이 보여.',
+  '꽃나비가 날개를 펴면 가운데 오각기둥 몸통이 드러나.',
+  '사슴벌레의 큰턱 사이로 육각형 밑면이 보여. 다리도 여섯 개야.',
+  '불도마뱀의 등은 삼각뿔이야. 불꽃 바로 아래에서 옆면이 만나.',
+  '여우의 귀와 꼬리를 빼고 보면 사각뿔 몸통이 보여.',
+  '눈올빼미가 날개를 펼치면 오각뿔 몸통이 보여. 옆면은 몇 개일까?',
+  '별박쥐의 날개 사이에는 육각뿔이 있어. 별 아래 꼭짓점을 찾아봐.',
+  '문어의 다리 위에 원기둥 몸통이 있어. 둥근 밑면 두 개를 찾아봐.',
+  '딸기 토끼의 긴 귀 사이에서 원뿔이 시작돼. 발 위의 둥근 밑면을 찾아봐.'
+]
 function inspect(id){
   const m=shapes[id],l=level(id),st=stage(l)
   box(nick(id)+' · Lv.'+l,'<div class="lineage">'+[1,5,10].map((v,i)=>'<div class="'+(i>st?'locked':'')+'">'+art(id,v)+'<small>'+(i>st?'Lv.'+v+' 진화':titleAt(id,v))+'</small></div>').join('')+'</div>'+
-    '<p>HP '+own(id).hp+'/'+maxHP(id)+'　'+xpLabel(id)+'<br>첫 기술 · '+lesson(id,equipped(id)).name+'<br>필살기 · '+skills[id]+' ('+bonuses[id]+')<br>'+matchup(id)+' (약점 · '+types[(typeOf(id)+3)%4]+')</p><div class="stats">'+m.solid+' · 밑면은 '+m.base+'<br>'+m.facts+'</div>'+
+    '<p class="note">'+fieldNotes[id]+'</p><p>HP '+own(id).hp+'/'+maxHP(id)+'　'+xpLabel(id)+'<br>첫 기술 · '+lesson(id,equipped(id)).name+'<br>필살기 · '+skills[id]+' ('+bonuses[id]+')<br>'+matchup(id)+' (약점 · '+types[(typeOf(id)+3)%4]+')</p><div class="stats">'+m.solid+' · 밑면은 '+m.base+'<br>'+m.facts+'</div>'+
     primary('book:'+id,'기술 보기 · 장착')+'<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려서 초록색 밑면을 찾아봐.</p>'+
     btn('team','목록')+' '+(s.lead!==id&&own(id).hp?primary('swap:'+id,'선두로 선택'):btn('bag','가방')))
   model($('model'),m)
