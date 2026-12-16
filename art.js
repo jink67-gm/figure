@@ -6,7 +6,7 @@ const palettes = [
   'e2fcfd 88e5ff 55b9fa 437bd8 3e458f', 'feccf5 db80f2 af52d8 8032ac 522682',
   'daffff 7bedfc 37c6f1 2784d2 37499a','fff4e1 ffbcda f98cbc d459a0 944779'
 ].map(p=>p.split(' ').map(c=>'#'+c))
-function sprite(canvas,id,stage=0,blink=false,back=false){
+function sprite(canvas,id,stage=0,blink=false,back=false,stride=0){
   const c=canvas.getContext('2d')
   canvas.width=canvas.height=100+stage*18
   c.translate(9*stage,12*stage)
@@ -79,7 +79,9 @@ function sprite(canvas,id,stage=0,blink=false,back=false){
   if(id===1||id===6)pair(()=>poly(light,[25,57,12,43,3,44,9,52,4,53,10,59,7,61,16,67,25,65],ink,3))
   if(id===7||id===3)pair(()=>poly(dark,[29,61,17,43,3,39,9,49,3,60,12,58,13,66,19,63,22,70],ink,3))
   if(id===4)poly(mid,[70,75,80,67,84,49,88,55,93,41,96,59,92,73,80,79],ink,3)
-  pair(()=>bead(31,id===4?83:85,11,8))
+  const footY=id===4?83:85
+  bead(31-stride*3,footY+stride*5,11,8)
+  bead(69-stride*3,footY-stride*5,11,8)
   if(id===0){
     poly(mid,[18,33,37,22,83,29,83,75,64,87,18,80],ink,4)
     poly('#ffec7e',[18,33,37,22,83,29,64,40],ink)
@@ -171,8 +173,14 @@ function sprite(canvas,id,stage=0,blink=false,back=false){
     line(dark,x-6,61,x,66,3);line(dark,x,66,x+6,61,3)
     line(shine,x-4,60,x,63,2);line(shine,x,63,x+4,60,2)
   }
-  if(id===0){bead(16,67,7,9,light);bead(70,72,8,9,light)}
-  else pair(()=>bead(pyramid||id===9?21:17,70,7,8,light))
+  if(id===0){
+    bead(16,67-stride*5,7,9,light)
+    bead(70,72+stride*5,8,9,light)
+  }else{
+    const handX=pyramid||id===9?21:17
+    bead(handX,70-stride*5,7,8,light)
+    bead(100-handX,70+stride*5,7,8,light)
+  }
   if(stage){
     if(id===0||id===2||id===9){
       if(id===2)c.translate(0,-6)

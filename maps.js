@@ -1,7 +1,7 @@
 // Each cell stores both the surface and its collision rule.
 const hubs=[[48,74],[48,44],[82,74],[14,74],[48,14]]
 const wildGroups=[[],[0,1,2,3],[4,5,6,7],[8,9],[3,6,7,9]]
-const locations=[
+const grassPatches=[
  [[-8,5],[-6,-7],[8,4],[6,-6]],
  [[-6,6],[7,4],[-8,-3],[5,-6]],
  [[-8,4],[6,6],[-7,-6],[8,-5]],
@@ -96,11 +96,6 @@ function makeLand(){
       const coach=i===3?[-3,5]:[3,1]
       add('coach',trainers[i].name,...coach,27+i)
       add('chest','보물상자',i===3?7:6,9,0,'chest')
-      wildGroups[i].forEach((id,j)=>{
-        const [x,y]=locations[i][j]
-        rect(x,y,1,1,'tall')
-        add('wild',names[id],x,y,id,'wild')
-      })
       for(const u of [-8,4]){
         rect(u,8,4,1,'flowers')
         if(i!==3)rect(u,2,4,1,'fence')
@@ -178,8 +173,11 @@ function makeLand(){
   fill(39,16,5,1,'rock');fill(52,16,5,1,'rock')
   fill(39,17,3,5,'wood');fill(55,17,3,5,'wood')
   fill(47,20,3,2,'stairs')
-  // The late rock pass may cross a spawn. Keep every encounter walkable.
-  for(const v of spots)if(v.kind==='wild')at(v.x,v.y).tile='tall'
+  // Keep the former encounter tiles walkable for players resuming old saves.
+  for(let z=1;z<hubs.length;z++){
+    const [cx,cy]=hubs[z]
+    for(const [dx,dy] of grassPatches[z])at(cx+dx,cy+dy).tile='tall'
+  }
   for(const [i,[x,y]] of [[53,75],[45,46],[79,74],[14,87],[45,17]].entries()){
     obj('resident',neighbors[i].name,x,y,22+i)
   }

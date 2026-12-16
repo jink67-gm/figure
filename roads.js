@@ -98,7 +98,6 @@ function makePass(n){
     if(j===2&&!s.caches.includes(n)){
       add('cache','길가의 보물',a+6*dx,b,'cache');at(a+6*dx,b).walk=false
     }
-    if(j===10)add('wild',names[wildGroups[Math.min(n,4)][0]],a+6*dx,b,'wild',wildGroups[Math.min(n,4)][0])
   }
   const locks=[[points[4][0],55],[points[8][0],34]]
   locks.forEach(([x,y],i)=>{

@@ -348,6 +348,10 @@ dialog p,.row,.choice.long{font-size:17px}
 #badge .gems{color:#ffdf5c;white-space:nowrap}
 .gems i{color:white;font-style:normal}
 #catchNow{background:#19a875;color:white;font-size:18px;border:2px solid #146b59;padding:4px 10px;box-shadow:0 2px #146b59}
+.captureTrack{position:relative;width:min(93%,490px);height:32px;flex-shrink:0;background:repeating-linear-gradient(90deg,#364569 0 14px,#475477 14px 16px);border:3px solid var(--ink);margin:6px}
+#targetBand{position:absolute;top:0;bottom:0;background:#36c579;border-inline:3px solid #bcff92}
+#needle{position:absolute;top:-7px;bottom:-7px;width:9px;transform:translateX(-50%);background:#ffe15a;border:2px solid #28233c;box-shadow:0 0 0 2px white}
+#result:has(.captureTrack){gap:5px}
 .warn{color:#37446b;font-size:.83em}
 .warn.danger{color:#be3329}
 .bolt,.hitNum{position:fixed;pointer-events:none;z-index:90;translate:-50% -50%}

@@ -1,7 +1,7 @@
 const outdoors=makeLand()
 const keys=new Set(),castCache=new Map(),monCache=new Map()
 const view=$('land'),brush=PX.pen(view)
-let map,spots=[],path=[],dest,nearest,step,dir=0,lastPaint=0,encounterSteps=0,pet,camX=0,camY=0,drawAgain=true
+let map,spots=[],path=[],dest,nearest,step,dir=0,lastPaint=0,pet,camX=0,camY=0,drawAgain=true
 const delta=[[0,1],[0,-1],[-1,0],[1,0]]
 function stop(){
   path=[];dest=null;step=null;keys.clear();drawAgain=true
@@ -12,61 +12,22 @@ function playerFrame(id,d,foot,blink=false){
   if(!castCache.has(key))castCache.set(key,traveler(id,d,foot,blink))
   return castCache.get(key)
 }
-function mini(id,l=1,d=0,stride=0){
-  const rank=stage(l),k=[id,rank,d,stride].join('/')
-  if(monCache.has(k))return monCache.get(k)
-  const c=PX.sheet(28,30),{ctx,r,box,dot,line}=PX.pen(c)
-  const [hi,light,mid,dark,deep]=palettes[id],ink='#29233f',m=shapes[id]
-  const side=d===2||d===3
-  if(d===2){ctx.translate(28,0);ctx.scale(-1,1)}
-  for(let sign of [-1,1]){
-    const x=14+sign*(side?3:5)+stride*sign*2,y=24+(stride*sign<0?-2:0)
-    box(x-3,y,6,5,deep);r(x-2,y+1,4,2,mid)
-    const a=14+sign*10,b=19-stride*sign*2
-    dot(a,b,3,3,ink);dot(a,b,2,2,light)
-    if(rank)for(let j=0;j<rank;j++)line(a,b-2+j*3,a+sign*3,b-6+j*3,deep,2)
+function mini(id,l,d,stride){
+  const rank=stage(l)
+  const key=[id,rank,d,stride].join('/')
+  if(monCache.has(key))return monCache.get(key)
+  const source=PX.sheet(1,1)
+  sprite(source,id,rank,false,d===1,stride)
+  const size=32+rank*2
+  const c=PX.sheet(size,size)
+  const ctx=c.getContext('2d')
+  ctx.imageSmoothingQuality='high'
+  if(d===3){
+    ctx.translate(size,0)
+    ctx.scale(-1,1)
   }
-  // Native pixel silhouettes with a bevel on each visible side.
-  const top=m.point?6:10
-  for(let y=top;y<=25;y++){
-    const w=m.point?Math.min(10,1+Math.floor((y-top)*.59)):9
-    const bevel=y===25?4:y===24?2:y===23?1:0
-    const a=w-bevel
-    r(14-a,y,a*2+1,1,ink)
-    if(y===25||y===top)continue
-    r(15-a,y,a*2-1,1,y>=23?dark:mid)
-    const rim=Math.max(1,Math.floor(a*(side?.52:.33)))
-    r(14+a-rim,y,rim,1,y>=23?deep:dark)
-    r(15-a,y,1,1,light)
-  }
-  if(!m.point){
-    const widths={0:[5,8,9,9,9,8,5],3:[1,4,7,9,6,3,1],4:[5,6,7,8,9,7,5],5:[1,4,7,9,8,7,6],6:[5,7,8,9,8,7,5]}[m.n]
-    widths.forEach((w,i)=>{
-      r(14-w,7+i,2*w+1,1,ink)
-      if(i&&i<6)r(15-w,7+i,2*w-1,1,i<3?hi:light)
-    })
-  }
-  if(d!==1){
-    for(let x of side?[16,20]:[10,17]){
-      r(x,16,2,5,ink);r(x,16,1,1,'white');r(x-1,21,3,1,'#f88778')
-    }
-    r(side?18:13,21,3,1,ink)
-  }else{
-    line(13,15,13,20,dark);r(11,17,5,1,light)
-  }
-  const bud=(x,y,color)=>{dot(x,y,3,3,ink);dot(x,y,2,2,color);r(x-1,y-1,2,1,hi)}
-  const leaf=(x,y)=>{line(13,7,x,y,'#21403c',3);line(14,7,x+1,y+1,'#8feb42',2)}
-  if(id===0||id===9){leaf(8,3+stride);leaf(18,2-stride)}
-  if(id===1||id===3||id===5)for(let sign of [-1,1]){
-    let x=14+sign*(id===5?5:8)
-    for(let j=0;j<8;j++){r(x-Math.floor(j/2),3+j,1+2*Math.floor(j/2),1,ink);if(j>2)r(x-1,3+j,3,1,light)}
-  }
-  if(id===2){for(let [x,y] of [[10,6],[18,6],[14,3]])bud(x,y,'#ff9ab8');bud(14,7,'#ffda41')}
-  if(id===4){line(13,6,15+stride,1,deep,2);bud(14,6,'#ffad19')}
-  if(id===6||id===7){line(9,5,19,5,deep,2);line(14,1,14,9,deep,2);bud(14,5,id===6?'#fff':'#ffdc44')}
-  if(id===8){bud(8,6,light);bud(18,3,light)}
-  if(rank)for(let a=0;a<rank;a++)r(12+a*3,23,2,2,'#fff695')
-  monCache.set(k,c)
+  ctx.drawImage(source,0,0,size,size)
+  monCache.set(key,c)
   return c
 }
 function size(){
@@ -137,7 +98,7 @@ function route(x,y,v=null){
   if(!path.length){dest=null;if(v)interact(v);else if(nearest&&x===s.x&&y===s.y)interact(nearest)}
 }
 function changeMap(){
-  dir=0;encounterSteps=0;build();persist()
+  dir=0;build();persist()
   animate(view,[{opacity:0},{opacity:1}],240)
 }
 function returnAfterLoss(){
@@ -161,7 +122,7 @@ function exitRoom(){
 function interact(v){
   if(!v||battle||s.lead===null)return
   stop();if(v.kind==='npc')fx('select')
-  if(map.pass&&v.key!=='wild')return passAction(v)
+  if(map.pass)return passAction(v)
   if(v.kind==='door')return enterRoom(v)
   if(v.key==='trail')return openTrail(v.z)
   if(v.key==='sluice')return sluiceIntro()
@@ -181,7 +142,6 @@ function interact(v){
     box('보물상자를 열었어!','<canvas id="prizeBox" width="21" height="16"></canvas><p>별사탕과 열매 주스 1개씩, 30코인을 얻었어.</p>'+primary('bag','가방 확인'))
     return PX.treasure(PX.pen($('prizeBox')),10,14)
   }
-  if(v.key==='wild')return encounter(v.n)
   if(v.key==='resident')return resident(v.z)
   if(v.key==='coach'||v.key==='boss')return challengeTrainer(v)
   acts[v.key]?.()
@@ -194,7 +154,7 @@ function directory(){
   if(map.trail)return trailMenu()
   if(map.pass)return box(map.label,'<p>길을 따라 걸어갈 방향을 골라 봐.<br>'+fieldMoves[s.pass-1]+' · '+progressOf(s.pass)+'/2</p>'+primary('followRoad:0','북쪽 · '+passGoal(s.pass)+' 방면')+' '+btn('followRoad:1','남쪽 · '+areas[s.zone]+' 방면'))
   if(s.lead===null)return
-  box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,(v.key==='wild'?art(v.n):'')+'<span>'+spotName(v)+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
+  box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,'<span>'+spotName(v)+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
 }
 function atlas(){
   box('탐험 지도','<p class="note">현재 위치 · '+(map.label||areas[s.zone])+'<br>각 지역 입구에서 연결 도로를 따라 걸어가자.</p>'+areas.map((p,i)=>'<div class="row zone mapNote"><canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?passDirections[i]+' · '+passNames[i]+'<br>'+passHint(i):'회복소 · 상점 · 별빛 리그')+'</small></span></div>').join('')+
@@ -204,11 +164,31 @@ function atlas(){
     ctx.drawImage(outdoors.canvas,x*16-85,y*16-106,188,118,0,0,94,59)
   })
 }
+const grassEncounterRate=.18
+function checkGrassEncounter(cell){
+  if(cell.tile!=='tall')return false
+  const region=map.pass?Math.min(4,map.pass):s.zone
+  const pack=wildGroups[region]
+  if(!pack.length)return false
+  if(s.quietSteps>0){
+    s.quietSteps--
+    return false
+  }
+  if(Math.random()>=grassEncounterRate)return false
+  const unseen=pack.filter(id=>!own(id))
+  encounter(shuffled(unseen.length?unseen:pack)[0])
+  return true
+}
 function encounter(id){
-  encounterSteps=0
+  s.quietSteps=3
   fx('rustle')
   startFight('wild',id)
   animate($('game'),[{opacity:.3},{opacity:1}],260)
+  animate($('subject'),[
+    {translate:'0 35%',scale:.55,opacity:0},
+    {translate:'0 -12%',scale:1.05,opacity:1,offset:.65},
+    {translate:'0 0',scale:1}
+  ],440)
 }
 function faceDir(x,y){return x<s.x?2:x>s.x?3:y<s.y?1:0}
 function move(now){
@@ -247,6 +227,7 @@ function arrive(){
   stepSound(cell.tile,(s.x+s.y)%2)
   if(map.trail)return trailArrival(cell)
   if(map===outdoors&&cell.z!==s.zone){s.x=prior.x;s.y=prior.y;return roadBetween(cell.z)}
+  if(checkGrassEncounter(cell))return
   updateTalk();persist()
   if(map.pass&&nearest&&distance(s.x,s.y,nearest)===0&&['finish','exit'].includes(nearest.kind))return interact(nearest)
   if(map.room&&s.y===13&&s.x===9)return exitRoom()
@@ -254,14 +235,7 @@ function arrive(){
     const v=dest;dest=null
     dir=faceDir(v.x,v.y);return interact(v)
   }
-  if(nearest?.kind==='wild'&&distance(s.x,s.y,nearest)===0&&!dest)return encounter(nearest.n)
-  if(cell.tile==='tall'&&!dest&&(s.zone||map.pass)){
-    encounterSteps++
-    if(encounterSteps>=3&&(Math.random()<.26||encounterSteps>=7)){
-      const pack=wildGroups[map.pass?Math.min(4,map.pass):s.zone],unknown=pack.filter(i=>!own(i))
-      return encounter(shuffled(unknown.length?unknown:pack)[0])
-    }
-  }
+
 }
 function render(now){
   const {ctx,r,dot,box}=brush,w=view.width,h=view.height
@@ -320,7 +294,7 @@ function render(now){
   const people=[]
   function draw(x,y,img,sz=0,alert=false){
     dot(x,y-1,sz?7:9,3,'#203d4460')
-    if(sz)ctx.drawImage(img,x-14,y-sz-28)
+    if(sz)ctx.drawImage(img,x-img.width/2,y-sz-img.height+3)
     else ctx.drawImage(img,x-13,y-30)
     if(alert){
       let j=y-46+cycle%2
@@ -337,7 +311,6 @@ function render(now){
     if(v.kind==='chest')PX.treasure(brush,x,y)
     if(v.kind==='lakePrize')PX.treasure(brush,x,y)
     if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&!done(v)&&distance(s.x,s.y,v)>1&&(v.key==='resident'?'quest':v.key==='coach'||v.key==='leader'||v.key==='boss')])
-    if(v.kind==='wild')people.push([x,y,mini(v.n),3+Math.abs(2-((cycle+v.x)%4))])
     if(v.kind==='exit'){
       r(x-1,y-7,3,5,'#fff7ac');for(let j=0;j<4;j++)r(x-3+j,y-3+j,7-j*2,1,'#fff7ac')
     }
