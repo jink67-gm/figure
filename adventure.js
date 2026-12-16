@@ -103,7 +103,7 @@ function findResident(i){
   if(map!==outdoors||s.zone!==i)return passInfo(i)
   else goBack()
   const v=spots.find(v=>v.key==='resident'&&v.z===i)
-  if(v)route(v.x,v.y,v)
+  if(v)showLocation(v)
 }
 function resident(i){
   const n=neighbors[i],state=s.jobs[i],sender=face(22+i)
@@ -172,7 +172,7 @@ function findTrainer(i){
   if(map!==outdoors||s.zone!==z)return passInfo(z)
   else goBack()
   const v=spots.find(x=>x.z===z&&x.key===(i===5?'cave':'coach'))
-  if(v)route(v.x,v.y,v)
+  if(v)showLocation(v)
 }
 function villageLog(){
   return btn('stamps','트레이너 수첩　'+s.cleared.length+'/6 ▶')+'<p>주민 의뢰　'+s.jobs.filter(x=>x===2).length+'/5</p>'+neighbors.map((n,j)=>btn('visit:'+j,'<span>'+n.job+'<small>'+areas[j]+' · '+n.name+'</small></span><em>'+['위치 확인','진행 중','완료'][s.jobs[j]]+'</em>','row')).join('')

@@ -107,26 +107,35 @@ function hud(){
   $('starter').hidden=s.lead!==null
   $('place').innerHTML='<i>'+icon('pin')+'</i>'+(map?.label||areas[s.zone])
   $('atlas').innerHTML='<i class="mapicon">◆</i>지도'
-  $('badges').innerHTML=medal(s.won.includes(4)?4:0)+'배지 '+badges()+'/4'
-  $('bag').innerHTML='<span>가방</span>'+coin+s.coins
+  $('bag').innerHTML='<i class="bagPic"></i>가방'
   if(s.lead===null){
     $('picks').innerHTML=[0,4,8].map(id=>btn('pick:'+id,art(id)+'<span>'+names[id]+'<small>'+shapes[id].solid+'</small></span>','pick')).join('')
     paint($('picks'));return
   }
   let id=s.lead
-  $('party').innerHTML=art(id,level(id))+'<span>'+nick(id)+' <small>Lv.'+level(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
+  $('party').innerHTML=art(id,level(id))+'<span>도형몬'+bar(own(id).hp,maxHP(id))+'</span>'
   paint($('party'))
-  const task=ids().length===1?'야생 도형몬 포획하기':badges()<4?areas[gyms.findIndex((_,i)=>!s.won.includes(i))+1]+' 관장에게 도전하기':!s.won.includes(4)?'별빛 리그 도전하기':ids().length<10?'도감 10종 완성하기':'챔피언의 모험 일지'
-  if(map.pass)return passHud()
+  $('goal').hidden=!map.trail
   if(map.trail)return trailHud()
-  $('goal').innerHTML='<i>★</i>'+task+'　›'
 }
 function member(id){
-  return art(id,level(id))+'<span>'+nick(id)+'　Lv.'+level(id)+'<small>'+shapes[id].solid+' · HP '+own(id).hp+'/'+maxHP(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'+(id===s.lead?'<em>선두</em>':'')
+  return art(id,level(id))+'<span>'+nick(id)+' <small>Lv.'+level(id)+' · HP '+own(id).hp+'/'+maxHP(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
+}
+function partyOrder(){
+  return [s.lead,...ids().filter(id=>id!==s.lead)]
 }
 function team(){
-  box(battle?'교체할 친구 선택':'나의 도형몬',ids().map(i=>btn((battle?'swap:':'inspect:')+i,member(i)+(battle?'<small>'+types[typeOf(i)]+' ×'+advantage(i,battle.id)+'</small>':''),'row')).join('')+
-    '<p class="note">'+(battle?'숫자는 상대에게 주는 도형 기술의 피해 배율이야. 교체는 턴을 쓰지 않아.':'도형몬을 눌러 선두를 바꾸거나 성장 기록을 확인해.')+'</p>')
+  const rows=partyOrder().map(id=>{
+    const active=id===s.lead
+    const info=member(id)
+    if(battle){
+      const label=active?'출전 중':!own(id).hp?'기절':'교체 ×'+advantage(id,battle.id)
+      return btn('swap:'+id,info+'<em>'+label+'</em>','row'+(active?' selected':''))
+    }
+    const action=active?'<em>동행 중</em>':own(id).hp?btn('swap:'+id,'동행') :btn('bag','회복')
+    return '<div class="row friend'+(active?' selected':'')+'">'+btn('inspect:'+id,info,'profile')+action+'</div>'
+  })
+  box(battle?'교체할 친구 선택':'내 도형몬 · '+ids().length,(battle?'':btn('dex','전체 도감 '+ids().length+'/10'))+rows.join(''))
 }
 function dex(){
   box('도형몬 도감　'+ids().length+'/10',kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:places[i]+' · 서식지'),'tile'+(own(id)?'':' locked'))).join('')+'</div>').join(''))
@@ -158,27 +167,40 @@ function recover(){
   box('회복 완료',face(9)+'<p>모두 건강해졌어! 언제든 무료로 쉬어 가렴.</p>'+primary('close','모험 계속하기'))
 }
 function bag(shop=false){
-  const info=shop?'열매 주스는 HP를 40 회복해. 별사탕은 경험치를 25 올려 줘.':'선두인 '+nick(s.lead)+'에게 줄 물건을 골라 봐.'
-  box(shop?'햇살 상점':'모험 가방','<h2>'+coin+' '+s.coins+' 코인</h2><p>'+info+'</p>'+
-    btn(shop?'buy:0':'use:0','<b class="potion">♥</b><span>열매 주스 × '+s.juice+'<small>HP +40</small></span><em>'+(shop?'15 코인':'사용')+'</em>','row')+
-    btn(shop?'buy:1':'use:1','<b class="candy">★</b><span>별사탕 × '+s.candy+'<small>경험치 +25</small></span><em>'+(shop?'55 코인':'사용')+'</em>','row')+
-    (shop?btn('bag','가방 보기'):btn('team','선두 바꾸기'))+' '+primary('close','돌아가기'))
+  const items=[['열매 주스','HP 40 회복',s.juice,15,'heart'],['별사탕','경험치 +25',s.candy,55,'spark']]
+  const rows=items.map(([name,effect,count,cost,pic],i)=>{
+    const action=shop?'buy:':'chooseItem:'
+    const label=shop?cost+' 코인':count?'주기':'없음'
+    const content='<i>'+icon(pic)+'</i><span>'+name+' × '+count+'<small>'+effect+'</small></span><em>'+label+'</em>'
+    if(shop?s.coins<cost:!count)return '<div class="row item future">'+content+'</div>'
+    return btn(action+i,content,'row item')
+  })
+  box(shop?'햇살 상점':'가방','<div class="balance">'+coin+' '+s.coins+' 코인</div>'+rows.join('')+(shop?btn('bag','가방 보기'):''))
+}
+function chooseItem(i){
+  const rows=partyOrder().map(id=>{
+    const full=i?level(id)>=12:own(id).hp===maxHP(id)
+    const status=i?'최고 레벨':'HP 가득'
+    if(full)return '<div class="row future">'+member(id)+'<em>'+status+'</em></div>'
+    return btn('use:'+(i*10+id),member(id)+'<em>주기</em>','row')
+  })
+  box(i?'별사탕을 줄 친구':'주스를 줄 친구',rows.join('')+btn('bag','가방으로'))
 }
 function buy(i){
   let cost=i?55:15
   if(s.coins<cost)return notice('코인이 부족해','대결에서 이기거나 보물상자를 찾아봐.','shop')
   s.coins-=cost;s[i?'candy':'juice']++;fx('buy');persist();hud();bag(true)
 }
-function juice(){
-  const id=s.lead
+function juice(id=s.lead){
   if(!s.juice||own(id).hp===maxHP(id))return false
   s.juice--;own(id).hp=Math.min(maxHP(id),own(id).hp+40)
   fx('drink');return true
 }
-function use(i){
-  let id=s.lead
+function use(value){
+  const i=Math.floor(value/10),id=value%10
+  if(!own(id)||battle)return
   if(!i){
-    if(!juice())return notice('사용할 수 없어',s.juice?'이미 체력이 가득 찼어.':'상점에서 열매 주스를 구할 수 있어.','bag')
+    if(!juice(id))return notice('사용할 수 없어',s.juice?'이미 체력이 가득 찼어.':'상점에서 열매 주스를 구할 수 있어.','bag')
     persist();hud();bag();return
   }
   if(!s.candy||level(id)>=12)return notice('사용할 수 없어',s.candy?'이미 최고 레벨이야.':'상점에서 별사탕을 구할 수 있어.','bag')
@@ -195,15 +217,14 @@ function record(){
 }
 function quest(){
   let list=[[ids().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[ids().length===10,'도감 완성하기']]
-  box('모험 일지',face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 목적지를 누르면 길을 안내할게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별사탕 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
+  box('모험 일지',face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 누르면 위치를 알려 줄게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별사탕 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
 }
 function settings(){
-  const records=s.lead===null?btn('titleScreen','시작 화면'):
-    primary('saveList','게임 저장')+' '+btn('loadList','불러오기')+' '+btn('titleScreen','시작 화면')
+  const records=s.lead===null?btn('titleScreen','시작 화면'):''
   box('게임 설정',records+'<p style="color:#187658">♪ '+tunes[currentTheme()].title+'</p>'+btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
     '<p><label for="musicVolume">음악 크기 </label><input type="range" id="musicVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+musicLevel+'"> <output id="musicValue">'+musicLevel+'%</output></p>'+
     '<p><label for="soundVolume">효과음 크기 </label><input type="range" id="soundVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+soundLevel+'"> <output id="soundValue">'+soundLevel+'%</output></p>'+
-    '<p>가고 싶은 곳을 누르거나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 새 야생 친구는 두 번째 기술로 체력을 최소 1 남길 수 있어. 절반 이하일 때 포획을 눌러 세 번 중 두 번 초록 칸에 맞춰 봐.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 친구 목록에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지역 이름을 누르면 목적지를 찾아갈 수 있어. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
+    '<p>화면 방향 버튼이나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 새 야생 친구는 두 번째 기술로 체력을 최소 1 남길 수 있어. 절반 이하일 때 포획을 눌러 세 번 중 두 번 초록 칸에 맞춰 봐.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 친구 목록에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지도에서 내 위치와 주변을 살펴봐. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
   $('soundVolume').oninput=e=>setSoundLevel(e.target)
   $('soundVolume').onchange=()=>fx('select')
   $('musicVolume').oninput=e=>setMusicLevel(e.target)

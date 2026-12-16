@@ -57,11 +57,6 @@ function endPass(back){
   }
   changeMap();fx('open');toast(areas[s.zone]+' 도착!')
 }
-function walkPass(back){
-  goBack()
-  const v=spots.find(v=>back?v.key==='backPass':v.key==='cross'||v.key==='summit')
-  if(v)route(v.x,v.y,v)
-}
 function passPoints(n){
   const [a,b,c,d,e,f,g]=[null,[28,16,36,47,22,14,31],[34,48,21,12,40,50,24],[19,42,14,33,49,25,44],[38,19,44,26,14,36,19],[30,12,47,18,42,13,32]][n]
   return [[a,76],[a,70],[b,70],[b,60],[c,60],[c,49],[d,49],[d,39],[e,39],[e,28],[f,28],[f,18],[g,18],[g,12]]
@@ -173,14 +168,6 @@ function makePass(n){
   return {W,H,at,all,spots,canvas,tree:trees[0],foam,smoke:[],grass:[],pass:n,label:passNames[n]}
 }
 
-function passHud(){
-  if(s.returning){$('goal').textContent='◆ '+areas[s.zone]+' · 남쪽 길 안내 ›';return}
-  const i=progressOf(s.pass)
-  $('goal').textContent='◆ '+(i<2?fieldMoves[s.pass-1]+' '+i+'/2':passGoal(s.pass))+' · 길 안내 ›'
-}
-function nextPassStop(){
-  walkPass(s.returning)
-}
 const riddles=[null,
   [['삼각기둥의 밑면과 같은 발판을 골라 줘.','삼각형','사각형','육각형'],['오각기둥의 옆면 수만큼 돌을 놓자.','5개','6개','7개']],
   [['사각기둥의 꼭짓점 수만큼 가지를 자르자.','8개','4개','12개'],['삼각뿔의 모서리 수만큼 덩굴을 자르자.','6개','4개','9개']],

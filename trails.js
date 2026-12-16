@@ -129,7 +129,7 @@ function trailList(){
 }
 function trailMenu(){
   const [,skill,hint]=routesByZone[s.zone]
-  box(map.label,'<canvas id="trailPlan" style="width:min(100%,32vh);image-rendering:pixelated"></canvas><p><em>'+skill+'</em> · '+hint+'</p><p>◆ 위쪽 보석까지 가자!<br>방향키 또는 캐릭터 주변을 눌러 이동해.</p>'+
+  box(map.label,'<canvas id="trailPlan" style="width:min(100%,32vh);image-rendering:pixelated"></canvas><p><em>'+skill+'</em> · '+hint+'</p><p>◆ 위쪽 보석까지 가자!<br>화면 방향 버튼이나 방향키로 이동해.</p>'+
     primary('close','탐험 계속')+' '+(s.trail.undo.length?btn('undoPush','밀기 취소')+' ':'')+btn('retryTrail','이 구간 처음부터')+(map.at(s.x,s.y).ch==='S'?' '+btn('leaveTrail','입구로 나가기'):'<p>출발 칸에서 밖으로 나갈 수 있어.</p>'))
   const c=$('trailPlan')
   c.width=(map.W-30)*16;c.height=(map.H-30)*16
@@ -285,8 +285,7 @@ function undoPush(){
   s.x=old.x;s.y=old.y;s.trail.rocks=old.rocks;s.trail.slide=null;goBack();changeMap()
 }
 function trailMove(now){
-  const t=s.trail,d=t.slide??map.tap??Array.from(keys).pop()
-  map.tap=null
+  const t=s.trail,d=t.slide??Array.from(keys).pop()
   if(d==null)return
   dir=d;drawAgain=true
   const [dx,dy]=delta[d],x=s.x+dx,y=s.y+dy,cell=map.at(x,y)

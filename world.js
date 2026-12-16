@@ -1,10 +1,12 @@
 const outdoors=makeLand()
 const keys=new Set(),castCache=new Map(),monCache=new Map()
 const view=$('land'),brush=PX.pen(view)
-let map,spots=[],path=[],dest,nearest,step,dir=0,lastPaint=0,pet,camX=0,camY=0,drawAgain=true
+let map,spots=[],nearest,step,dir=0,lastPaint=0,pet,camX=0,camY=0,drawAgain=true
 const delta=[[0,1],[0,-1],[-1,0],[1,0]]
+let repeatAfter=0
 function stop(){
-  path=[];dest=null;step=null;keys.clear();drawAgain=true
+  repeatAfter=0
+  step=null;keys.clear();drawAgain=true
 }
 function follower(){drawAgain=true}
 function playerFrame(id,d,foot,blink=false){
@@ -66,37 +68,6 @@ function updateTalk(){
   $('talk').hidden=!nearest
   if(nearest)$('talk').textContent=spotName(nearest)+' ▶'
 }
-// Shortest walkable path, avoiding buildings, river banks, fences and characters.
-function plan(x,y,goal=null){
-  const {W,all}=map,start=s.y*W+s.x,seen=new Int32Array(all.length).fill(-1),queue=[start]
-  let best=start,cost=Infinity
-  seen[start]=start
-  for(let i=0;i<queue.length;i++){
-    const n=queue[i],cell=all[n],c=(cell.x-x)**2+(cell.y-y)**2
-    if(c<cost){best=n;cost=c}
-    if(!c||goal&&!map.at(x,y)?.walk&&c===1)break
-    for(let k of [n+1,n-1,n+W,n-W]){
-      if(seen[k]!==-1||all[k]?.z!==s.zone||!all[k]?.walk||Math.abs(all[k].x-cell.x)>1)continue
-      seen[k]=n;queue.push(k)
-    }
-  }
-  const list=[]
-  for(let i=best;i!==start;i=seen[i])list.unshift(all[i])
-  return {list,cost}
-}
-function route(x,y,v=null){
-  if(battle||popup.open||s.lead===null)return
-  if(map===outdoors&&map.at(x,y)&&map.at(x,y).z!==s.zone){
-    const gate=spots.find(v=>v.kind==='road'&&v.z===s.zone&&v.n===map.at(x,y).z)
-    if(gate)route(gate.x,gate.y)
-    return
-  }
-  stop()
-  const {list,cost}=plan(x,y,v)
-  if(v&&cost>1)return toast('길이 막혀 있어.')
-  path=list;dest=v
-  if(!path.length){dest=null;if(v)interact(v);else if(nearest&&x===s.x&&y===s.y)interact(nearest)}
-}
 function changeMap(){
   dir=0;build();persist()
   animate(view,[{opacity:0},{opacity:1}],240)
@@ -132,8 +103,7 @@ function interact(v){
   if(v.key==='leader')return challenge(v.n)
   if(v.key==='store')return bag(true)
   if(v.key==='guide'){
-    const target=spots.find(o=>o.z===v.z&&(v.z===3?o.key==='resident':o.key==='road'&&o.n===[1,0,0,0,1][v.z]))
-    return box(v.label,'<p>'+['북쪽 꽃길을 따라 새싹 초원으로!','남쪽 숲길을 따라 별빛 마을로!','왼쪽 길을 따라 다리를 건너면 별빛 마을이야.','남쪽 나무 부두 끝에 낚시꾼 나루가 있어. 마을은 북쪽 길에서 오른쪽 다리를 건너면 돼.','남쪽 계단을 내려가면 새싹 초원이야.'][v.z]+'</p>'+primary('seek:'+spots.indexOf(target),v.z===3?'부두로 걷기':target.label)+' '+btn('close','닫기'))
+    return box(v.label,'<p>'+['북쪽 꽃길을 따라 새싹 초원으로!','남쪽 숲길을 따라 별빛 마을로!','왼쪽 길을 따라 다리를 건너면 별빛 마을이야.','남쪽 나무 부두 끝에 낚시꾼 나루가 있어. 마을은 북쪽 길에서 오른쪽 다리를 건너면 돼.','남쪽 계단을 내려가면 새싹 초원이야.'][v.z]+'</p>'+primary('close','확인'))
   }
   if(v.key==='chest'){
     if(s.loot.includes(v.z))return
@@ -150,19 +120,54 @@ function spotName(v){
   if(v.key==='resident'&&v.z===3&&s.jobs[0]===1)return '편지 전하기 · 나루'
   return (done(v)?'✓ ':'')+(v.key==='leader'&&done(v)?gyms[v.n].name+' · 대화':v.label)
 }
-function directory(){
-  if(map.trail)return trailMenu()
-  if(map.pass)return box(map.label,'<p>길을 따라 걸어갈 방향을 골라 봐.<br>'+fieldMoves[s.pass-1]+' · '+progressOf(s.pass)+'/2</p>'+primary('followRoad:0','북쪽 · '+passGoal(s.pass)+' 방면')+' '+btn('followRoad:1','남쪽 · '+areas[s.zone]+' 방면'))
-  if(s.lead===null)return
-  box(map.label||areas[s.zone],'<p class="note">목적지를 고르면 그곳까지 걸어가.</p>'+spots.map((v,i)=>v.z!==s.zone?'':btn('seek:'+i,'<span>'+spotName(v)+'</span>›','row')).join('')+primary('atlas','탐험 지도'))
-}
 function atlas(){
-  box('탐험 지도','<p class="note">현재 위치 · '+(map.label||areas[s.zone])+'<br>각 지역 입구에서 연결 도로를 따라 걸어가자.</p>'+areas.map((p,i)=>'<div class="row zone mapNote"><canvas width="94" height="59"></canvas><span>'+p+'<small>'+(i?passDirections[i]+' · '+passNames[i]+'<br>'+passHint(i):'회복소 · 상점 · 별빛 리그')+'</small></span></div>').join('')+
-    '<div class="row mapNote"><span>별빛 리그<small>'+passDirections[5]+' · '+passNames[5]+'<br>'+passHint(5)+'</small></span></div>'+trailList())
-  popup.querySelectorAll('canvas').forEach((c,i)=>{
-    let [x,y]=hubs[i];const {ctx}=PX.pen(c)
-    ctx.drawImage(outdoors.canvas,x*16-85,y*16-106,188,118,0,0,94,59)
-  })
+  if(map.trail)return trailMenu()
+  const here=map.label||areas[s.zone]
+  const z=s.pass||s.zone
+  const tips=['↑ 새싹 초원　← 달빛 호수　→ 노을 산길','↑ 수정 봉우리　↓ 별빛 마을','← 별빛 마을','→ 별빛 마을　↓ 나루의 부두','↓ 새싹 초원']
+  const hint=map.pass?'↑ '+passGoal(z)+'　↓ '+areas[s.zone]:map.room?'↓ 출구':tips[z]
+  box(here,'<canvas id="areaPlan" aria-label="현재 위치와 주변 지도"></canvas>'+
+    '<div class="legend"><span>● 내 위치</span><span>◆ 주요 장소</span></div>'+
+    '<p>'+hint+'</p>'+btn('regionMap','전체 지도'))
+  const c=$('areaPlan')
+  const [cx,cy]=hubs[s.zone]
+  const origin=(center,position)=>Math.max(0,Math.min(position-3,Math.max(center-14,position-26)))
+  let bounds=[origin(cx,s.x),origin(cy,s.y),30,30]
+  if(map.pass)bounds=[5,9,54,72]
+  if(map.room)bounds=[0,0,map.W,map.H]
+  const [left,top,width,height]=bounds
+  c.width=width*8
+  c.height=height*8
+  const p=PX.pen(c)
+  p.ctx.drawImage(map.canvas,left*16,top*16,width*16,height*16,0,0,c.width,c.height)
+  for(const v of spots){
+    if(!available(v)||!['gate','door','finish','lock','sluice','exit','npc'].includes(v.kind))continue
+    const x=(v.x-left)*8+4,y=(v.y-top)*8+4
+    for(let i=-5;i<=5;i++)p.r(x-5+Math.abs(i),y+i,11-2*Math.abs(i),1,'#392342')
+    for(let i=-3;i<=3;i++)p.r(x-3+Math.abs(i),y+i,7-2*Math.abs(i),1,'#ffdc45')
+  }
+  const x=(s.x-left)*8+4,y=(s.y-top)*8+4
+  p.dot(x,y,7,7,'#33253c')
+  p.dot(x,y,6,6,'white')
+  p.dot(x,y,4,4,'#ff4336')
+}
+function regionMap(){
+  const nodes=areas.map((name,i)=>'<div class="region '+(i===s.zone&&!map.pass?'here':'')+'">'+name+'<small>'+(i?hasPass(i)?'개통':knowsMove(i)?'도전 가능':'잠김':'출발지')+'</small></div>')
+  const n=map.pass||[1,2,3,4,5].find(i=>!hasPass(i))
+  const clue=n?'<p>'+passDirections[n]+' → '+passGoal(n)+'<br>'+passHint(n)+'</p>':''
+  box('전체 지도','<div class="regions">'+nodes.join('')+'</div>'+clue+btn('atlas','내 위치')+' '+btn('secretMap','비밀 탐험로'))
+}
+function showLocation(v){
+  const dx=v.x-s.x,dy=v.y-s.y
+  const direction=[dy?(dy<0?'북쪽 ':'남쪽 ')+Math.abs(dy)+'칸':'',dx?(dx<0?'서쪽 ':'동쪽 ')+Math.abs(dx)+'칸':''].filter(Boolean)
+  box(v.label,'<p>'+areas[s.zone]+' · '+(direction.join(' · ')||'바로 여기')+'</p>'+btn('atlas','내 위치'))
+}
+function fieldMenu(){
+  if(s.lead===null)return settings()
+  box('모험 메뉴','<div class="fieldMenu">'+
+    btn('quest',icon('book')+'모험 일지')+btn('record',medal(0)+'배지 '+badges()+'/4')+
+    btn('saveList','게임 저장')+btn('loadList','불러오기')+
+    btn('settings','설정 · 도움말')+btn('titleScreen','시작 화면')+'</div>')
 }
 const grassEncounterRate=.18
 function checkGrassEncounter(cell){
@@ -208,10 +213,9 @@ function move(now){
       if(entrance)enterRoom(entrance)
       return
     }
-  }else if(path.length)next=path.shift()
-  else return
+  }else return
   dir=faceDir(next.x,next.y)
-  step={x:next.x,y:next.y,start:now,ms:keys.size?152:120}
+  step={x:next.x,y:next.y,start:now,ms:152}
 }
 function arrive(){
   const prior={x:s.x,y:s.y,dir:faceDir(step.x,step.y)}
@@ -231,10 +235,7 @@ function arrive(){
   updateTalk();persist()
   if(map.pass&&nearest&&distance(s.x,s.y,nearest)===0&&['finish','exit'].includes(nearest.kind))return interact(nearest)
   if(map.room&&s.y===13&&s.x===9)return exitRoom()
-  if(dest&&!path.length){
-    const v=dest;dest=null
-    dir=faceDir(v.x,v.y);return interact(v)
-  }
+
 
 }
 function render(now){
@@ -285,12 +286,7 @@ function render(now){
       r(x,y-2,1,4,'#463051')
     }
   }
-  if(!first&&path.length){
-    const last=path[path.length-1],x=last.x*16+8,y=last.y*16+8
-    for(let j of [-1,1])for(let k of [-1,1]){
-      r(x+j*6,y+k*6,2,2,'#fffadd');r(x+j*5,y+k*6,1,1,'#fffadd');r(x+j*6,y+k*5,1,1,'#fffadd')
-    }
-  }
+
   const people=[]
   function draw(x,y,img,sz=0,alert=false){
     dot(x,y-1,sz?7:9,3,'#203d4460')
@@ -354,26 +350,37 @@ function frame(now){
   if(battle||popup.open||!$('opening').hidden)return
   if(s.lead!==null){
     if(step&&now-step.start>=step.ms)arrive()
-    if(!step&&!battle&&!popup.open)move(now)
+    if(!step&&!battle&&!popup.open&&(now>=repeatAfter||s.trail?.slide!=null))move(now)
   }
   if(step||drawAgain||now-lastPaint>120){render(now);lastPaint=now;drawAgain=false}
 }
-view.onclick=e=>{
-  if(s.lead===null||popup.open||battle)return
-  const X=e.clientX*view.width/innerWidth+camX,Y=e.clientY*view.height/innerHeight+camY
-  const x=Math.floor(X/16),y=Math.floor(Y/16)
-  if(map.trail){
-    const dx=X-s.x*16-8,dy=Y-s.y*16-8
-    if(!step&&s.trail.slide==null)map.tap=Math.abs(dx)>Math.abs(dy)?dx>0?3:2:dy>0?0:1
-    return
+// Movement lasts only while a direction is held. A short press starts one tile.
+for(const button of document.querySelectorAll('#pad button')){
+  const direction=Number(button.dataset.dir)
+  button.onpointerdown=e=>{
+    if(battle||popup.open||s.lead===null||!$('opening').hidden)return
+    button.setPointerCapture(e.pointerId)
+    keys.add(direction)
+    const now=performance.now()
+    repeatAfter=now+290
+    if(!step)move(now)
   }
-  const hit=spots.filter(v=>{
-    if(!available(v)||v.kind==='road')return false
-    const dx=Math.abs(v.x*16+8-X),dy=v.y*16+14-Y
-    return dx<=(v.kind==='door'?41:13)&&dy>=-2&&dy<=(v.kind==='door'?66:['npc','gate','finish','lock'].includes(v.kind)?38:21)
-  }).sort((a,b)=>b.y-a.y)[0]
-  if(hit)route(hit.x,hit.y,hit)
-  else if(map.at(x,y)&&x>=0&&x<map.W)route(x,y)
+  button.onlostpointercapture=button.onpointercancel=button.onpointerup=()=>keys.delete(direction)
+  button.onclick=e=>{
+    if(e.detail===0&&!step&&!battle&&!popup.open){
+      keys.add(direction)
+      move(performance.now())
+      keys.delete(direction)
+    }
+  }
+}
+view.onclick=e=>{
+  if(s.lead===null||popup.open||battle||step||!nearest)return
+  const x=e.clientX*view.width/innerWidth+camX
+  const y=e.clientY*view.height/innerHeight+camY
+  const v=spots.find(o=>available(o)&&distance(s.x,s.y,o)<=1&&
+    Math.abs(o.x*16+8-x)<14&&o.y*16+16-y>=0&&o.y*16+16-y<36)
+  if(v)interact(v)
 }
 const directions={ArrowUp:1,ArrowDown:0,ArrowLeft:2,ArrowRight:3,KeyW:1,KeyS:0,KeyA:2,KeyD:3}
 document.addEventListener('keydown',e=>{
@@ -387,7 +394,10 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(e.code in directions){
-    e.preventDefault();path=[];dest=null;keys.add(directions[e.code])
+    e.preventDefault()
+    repeatAfter=0
+    keys.add(directions[e.code])
+    if(!step&&!e.repeat)move(performance.now())
   }else if(['Space','KeyE','KeyZ'].includes(e.code)){
     e.preventDefault()
     if(!e.repeat&&nearest)interact(nearest)
@@ -397,18 +407,16 @@ document.addEventListener('keyup',e=>keys.delete(directions[e.code]))
 window.addEventListener('blur',stop)
 window.addEventListener('resize',()=>{size();if(battle)battleScene();else if(popup.open)render(performance.now())})
 $('talk').onclick=()=>interact(nearest)
-$('place').onclick=directory
-$('goal').onclick=()=>map.pass?nextPassStop():map.trail?trailMenu():quest()
+$('place').onclick=atlas
+$('goal').onclick=trailMenu
 $('atlas').onclick=atlas
-$('badges').onclick=record
-$('dex').onclick=dex
 $('party').onclick=team
 $('bag').onclick=()=>bag()
-$('settings').onclick=settings
+$('settings').onclick=fieldMenu
 const acts={
   ...openingActions,
   waterGate:sluiceIntro,gatePlay:startSluice,gateTurn:turnSluice,gateUse:trySluice,
-  followRoad:i=>walkPass(i===1),roadInfo:passInfo,solvePass,
+  settings,chooseItem,dex,regionMap,secretMap:()=>box('보석 수첩',trailList()),roadInfo:passInfo,solvePass,
   retryTrail:()=>openTrail(s.zone,s.trail.floor),
   leaveTrail(){if(map.trail&&map.at(s.x,s.y).ch==='S')leaveTrail()},chop,undoPush,
   stamps:trainerLog,track:findTrainer,accept:acceptJob,complete:completeJob,visit:findResident,safe:()=>openSafe(),keyhole,fish:fishing,pull,book:skillBook,equip,
@@ -422,7 +430,6 @@ const acts={
     recruit(id);persist();goBack();build();fx('cry',id)
     toast('북쪽 길을 따라 새싹 초원으로 가 보자!')
   },
-  seek(i){const v=spots[i];goBack();route(v.x,v.y,v)},
   claim(i){if(s.quests.includes(i))return;s.quests.push(i);s.coins+=30;s.candy++;persist();hud();fx('loot');quest()},
   swap(id){
     if(!own(id)?.hp||s.lead===id)return
