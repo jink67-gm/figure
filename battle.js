@@ -64,8 +64,9 @@ function drawBattle(){
   for(const player of [true,false]){
     const el=$(player?'mine':'theirs'),l=player?level(id):b.l
     const hp=player?own(id).hp:b.hp,max=player?maxHP(id):b.max
-    el.firstChild.innerHTML='<span><b>'+(player?'내 편':'상대')+'</b> '+(player?nick(id):b.foe)+' <small>Lv.'+l+'</small></span>'+bar(hp,max)+'<small>'+shapes[player?id:b.id].solid+'　HP '+hp+'/'+max+'</small>'
-    sprite(el.lastChild,player?id:b.id,stage(!player&&b.wild?1:l))
+    el.firstChild.innerHTML=(player?face(6):'')+'<span>'+(player?nick(id):b.foe)+' <small>Lv.'+l+'</small></span>'+bar(hp,max)+'<small>'+shapes[player?id:b.id].solid+'　HP '+hp+'/'+max+'</small>'
+    sprite(el.lastChild,player?id:b.id,stage(!player&&b.wild?1:l),false,player)
+    el.setAttribute('aria-label',(player?'내 도형몬 ':'상대 도형몬 ')+(player?nick(id):b.foe))
   }
 }
 function nextQuestion(){

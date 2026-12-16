@@ -104,18 +104,14 @@ const goBack=()=>popup.close()
 function box(name,html){modal(name,html);paint(popup);popup.focus({preventScroll:true})}
 const bar=(val,max)=>'<span class="meter"><span style="width:'+Math.max(0,val/max*100)+'%;background:'+(val/max>.45?'#41ce82':val/max>.2?'#ffb331':'#ff5f54')+'"></span></span>'
 function hud(){
+  guideTip()
   $('world').classList.toggle('first',s.lead===null)
   $('starter').hidden=s.lead!==null
   $('place').innerHTML='<i>'+icon('pin')+'</i>'+(map?.label||areas[s.zone])
-  $('atlas').innerHTML='<i class="mapicon">◆</i>지도'
-  $('bag').innerHTML='<i class="bagPic"></i>가방'
   if(s.lead===null){
     $('picks').innerHTML=[0,4,8].map(id=>btn('pick:'+id,art(id)+'<span>'+names[id]+'<small>'+shapes[id].solid+'</small></span>','pick')).join('')
     paint($('picks'));return
   }
-  let id=s.lead
-  $('party').innerHTML=art(id,level(id))+'<span>도형몬'+bar(own(id).hp,maxHP(id))+'</span>'
-  paint($('party'))
   $('goal').hidden=!map.trail
   if(map.trail)return trailHud()
 }
@@ -138,9 +134,9 @@ function manageTeam(focusId){
     const name=nick(id)
     const arrow=(action,label,symbol,disabled)=>'<button class="sortKey" aria-label="'+name+' '+label+'" data-act="'+action+':'+id+'" '+(disabled?'disabled':'')+'>'+symbol+'</button>'
     return '<div class="sortRow" id="friend'+id+'">'+art(id,level(id))+
-      '<span>'+name+'<small>Lv.'+level(id)+(s.lead===id?' · 동행':'')+'</small></span>'+
+      '<span>'+name+'<small>Lv.'+level(id)+(s.lead===id?' · 선두':'')+'</small></span>'+
       arrow('moveUp','위로','▲',index===0)+arrow('moveDown','아래로','▼',index===order.length-1)+
-      (order.length>1?btn('askRelease:'+id,'방출','releaseKey'):'')+'</div>'
+      (order.length>1?btn('askRelease:'+id,'작별','releaseKey'):'')+'</div>'
   })
   box('목록 편집','<p class="note">▲ ▼ 로 순서를 바꾸면 바로 저장돼.</p>'+rows.join('')+primary('team','완료'))
   if(Number.isInteger(focusId)){
@@ -167,14 +163,14 @@ function releaseFriend(id,confirm=false){
   if(battle||!own(id))return
   const remaining=partyOrder().filter(other=>other!==id)
   const next=id===s.lead?remaining.find(other=>own(other).hp>0):s.lead
-  if(!remaining.length)return notice('방출할 수 없어','마지막 친구는 함께 모험해야 해.','team')
+  if(!remaining.length)return notice('지금은 작별할 수 없어','마지막 친구는 함께 모험해야 해.','team')
   if(next===undefined)return notice('회복이 필요해','다른 친구를 먼저 회복시켜 줘.','team')
   const name=nick(id)
   if(!confirm){
-    const partner=id===s.lead?'<p>'+nick(next)+'와 함께 걷게 돼.</p>':''
-    return box('방출할까?',art(id,level(id),'award')+'<p>'+name+' · Lv.'+level(id)+'<br>'+shapes[id].solid+'</p>'+
+    const partner=id===s.lead?'<p>'+'다음 선두는 '+nick(next)+'!</p>':''
+    return box('자연으로 보내 줄까?',art(id,level(id),'award')+'<p>'+name+' · Lv.'+level(id)+'<br>'+shapes[id].solid+'</p>'+
       '<p>도감에는 기록이 남아. 다시 잡으면 처음부터 키워야 해.</p>'+partner+
-      primary('manageTeam','취소')+' '+btn('release:'+id,'방출하기','btn releaseKey'))
+      primary('manageTeam','취소')+' '+btn('release:'+id,'자연으로 보내기','btn releaseKey'))
   }
   const previous=s
   const collection={...s.collection}
@@ -185,7 +181,6 @@ function releaseFriend(id,confirm=false){
     return notice('저장 실패','저장 공간을 확인하고 다시 시도해 줘.','team')
   }
   hud()
-  follower()
   box('자연으로 돌아갔어','<p>'+name+'에게 작별 인사를 했어.</p>'+primary('team','내 도형몬'))
 }
 function team(){
@@ -196,7 +191,7 @@ function team(){
       const label=active?'출전 중':!own(id).hp?'기절':'교체 ×'+advantage(id,battle.id)
       return btn('swap:'+id,info+'<em>'+label+'</em>','row'+(active?' selected':''))
     }
-    const action=active?'<em>동행 중</em>':own(id).hp?btn('swap:'+id,'동행') :btn('bag','회복')
+    const action=active?'<em>선두</em>':own(id).hp?btn('swap:'+id,'선두로') :btn('bag','회복')
     return '<div class="row friend'+(active?' selected':'')+'">'+btn('inspect:'+id,info,'profile')+action+'</div>'
   })
   box(battle?'교체할 친구 선택':'내 도형몬 · '+ids().length,(battle?'':btn('dex','도감 '+dexIds().length+'/10')+' '+btn('manageTeam','목록 편집'))+rows.join(''))
@@ -270,7 +265,7 @@ function use(value){
   if(!s.candy||level(id)>=12)return notice('사용할 수 없어',s.candy?'이미 최고 레벨이야.':'상점에서 별사탕을 구할 수 있어.','bag')
   s.candy--
   const before=level(id),msg=grow(id,25)
-  persist();hud();follower();fx(msg.includes('진화')?'evolve':msg?'level':'pluck')
+  persist();hud();fx(msg.includes('진화')?'evolve':msg?'level':'pluck')
   box('별사탕 사용',growthCard(id,before,msg||'경험치 +25')+btn('book:'+id,'기술 보기')+' '+primary('bag','가방으로'))
 }
 function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,'확인'))}
@@ -288,7 +283,7 @@ function settings(){
   box('게임 설정',records+'<p style="color:#187658">♪ '+tunes[currentTheme()].title+'</p>'+btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
     '<p><label for="musicVolume">음악 크기 </label><input type="range" id="musicVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+musicLevel+'"> <output id="musicValue">'+musicLevel+'%</output></p>'+
     '<p><label for="soundVolume">효과음 크기 </label><input type="range" id="soundVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+soundLevel+'"> <output id="soundValue">'+soundLevel+'%</output></p>'+
-    '<p>화면 방향 버튼이나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 새 야생 친구는 두 번째 기술로 체력을 최소 1 남길 수 있어. 절반 이하일 때 포획을 눌러 세 번 중 두 번 초록 칸에 맞춰 봐.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 친구 목록에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지도에서 내 위치와 주변을 살펴봐. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
+    '<p>화면 방향 버튼이나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 새 야생 친구는 두 번째 기술로 체력을 최소 1 남길 수 있어. 절반 이하일 때 포획을 눌러 세 번 중 두 번 초록 칸에 맞춰 봐.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 모험 메뉴의 기술 수첩에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지도에서 내 위치와 주변을 살펴봐. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('tutorial','메뉴 안내 다시 보기')+' '+btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
   $('soundVolume').oninput=e=>setSoundLevel(e.target)
   $('soundVolume').onchange=()=>fx('select')
   $('musicVolume').oninput=e=>setMusicLevel(e.target)

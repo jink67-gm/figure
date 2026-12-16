@@ -602,6 +602,93 @@ dialog p,.row,.choice.long{font-size:17px}
 .fieldAnswers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .fieldAnswers .btn{display:flex;flex-direction:column;align-items:center;font-size:clamp(13px,3.6vw,18px);padding:6px 0;gap:3px}
 .fieldAnswers canvas{width:100%;height:clamp(48px,10vh,96px);object-fit:contain;image-rendering:auto;pointer-events:none}
+/* Exploration menu */
+#world #nav #settings{width:48px;min-height:46px;padding:0;display:grid;place-items:center}
+#settings span{width:22px;height:4px;background:var(--ink);box-shadow:0 -7px var(--ink),0 7px var(--ink)}
+#settings.guideGlow{background:#ffe15c;outline:3px solid white}
+#world #talk{bottom:10px;white-space:normal;min-height:54px}
+#guideTip{position:absolute;right:3vw;top:calc(3.6vh + 58px);padding:10px 14px;max-width:94vw;font-size:clamp(12px,3.4vw,18px);flex-wrap:wrap;white-space:normal}
+.skipGuide,.menuBack{font-size:14px;color:#086253;padding:10px;text-decoration:underline}
+#guideTip .skipGuide{color:#ffdf68;padding:4px}
+#popup .menuCard{flex-direction:column;gap:6px;padding:10px 0;min-height:84px}
+.menuCard canvas,.menuCard svg{width:33px;height:33px}
+.menuCard .bagPic{margin-bottom:8px}
+.menuCard.visited{background:#caefcc}
+.fieldMenu.extras{border-top:2px dashed #b6a67c;padding-top:14px;margin-top:12px}
+.fieldMenu.extras .btn{min-height:40px;font-size:15px}
+#popup .guideText{padding:10px;background:#e1f3df;color:#125644;font-size:16px;line-height:1.45;margin:0 0 12px}
+.panelNav{margin-bottom:10px}
+.panelNav .menuBack{position:absolute;top:17px;left:12px}
+#popup:has(.panelNav) #title{margin-inline:43px}
+#storyBox{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);width:min(94vw,695px);padding:20px;gap:10px 16px}
+#storyBox p{margin:6px 0 0}
+#storyBox footer{display:flex;justify-content:flex-end;gap:10px}
+#companions canvas{filter:drop-shadow(0 5px 0 #12284b55)}
+#openingMenu>.primary{min-width:min(272px,80vw)}
+#openingMenu>div{display:flex;gap:8px;justify-content:center}
+#openingMenu .resumeInfo{display:block}
+@media(max-height:550px){
+ #storyBox{bottom:2%;padding:12px 18px;gap:5px 12px}
+ #storyBox footer{grid-column:2}
+ #openingMenu .primary{min-width:125px}
+ #openingMenu:has(.resumeInfo) .resumeInfo{display:none}
+ #openingMenu>.primary{width:auto}
+ #popup .menuCard{min-height:56px;flex-direction:row}
+}
+/* The lead faces away from the camera. Its status stays directly below it. */
+#arena #mine .hp{background:#e0fff0;border-color:#154c48;position:relative;inset:auto;padding-left:52px}
+#arena #mine.shield .hp{background:#8ef3ff}
+#arena .hp .portrait{width:42px;height:42px;position:absolute;left:4px;top:50%;transform:translateY(-50%);image-rendering:pixelated}
+#arena #theirs .hp{background:#fff1db;border-color:#603a3a}
+@media(min-height:551px),(orientation:portrait){
+ #arena #mine{flex-direction:column-reverse;bottom:0;left:3%}
+ #arena #theirs{top:1%;bottom:auto;right:2%}
+ #arena #mine canvas{width:min(46vw,61cqh,340px)}
+ #arena #theirs canvas{width:min(35vw,40cqh,254px)}
+ #arena #mine .hp{width:min(46vw,268px)}
+ #arena #theirs .hp{width:min(43vw,235px)}
+}
+@media(max-width:600px),(max-height:550px){
+ #arena #mine .hp{padding-left:31px}
+ #arena .hp .portrait{width:26px;height:26px;left:3px}
+ #arena .fighter .hp{font-size:14px;padding-inline:4px}
+ #arena .fighter .hp small{font-size:11px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #arena #mine{flex-direction:row-reverse;align-items:center}
+ #arena #theirs{flex-direction:row;align-items:center}
+ #arena #mine .hp{padding-left:3px}
+ #arena .hp .portrait{display:none}
+}
+#openingMenu:not(:has(.resumeInfo)) .primary{min-width:min(45vw,185px)}
+#openingMenu:not(:has(.resumeInfo)) .btn:not(.primary){min-width:min(32vw,130px)}
+#openingMenu:not(:has(.resumeInfo)){bottom:9%}
+#openingMenu .btn{padding-inline:12px}
+#openingMenu .resumeInfo{max-width:95vw}
+@media(max-height:700px) and (min-height:551px){
+ #openingMenu{gap:6px;bottom:2.5%}
+}
+@media(max-height:550px){
+ #openingMenu:not(:has(.resumeInfo)){bottom:5%}
+ #world:has(#storyBox) #land{margin-top:-13vh}
+}
+@media(max-width:340px){
+ #openingMenu .btn{min-width:110px}
+ #popup .fieldMenu .btn{font-size:13px}
+ #popup .panelNav .menuBack{left:5px}
+}
+@media(max-width:480px) and (max-height:570px){
+ #openingMenu:has(.resumeInfo){grid-template-columns:1fr}
+ #openingMenu:has(.resumeInfo) .primary{width:min(80vw,245px);min-width:0}
+ #openingMenu:has(.resumeInfo) .btn{min-width:100px}
+}
+@media(max-width:480px) and (max-height:440px){
+ #openingMenu:has(.resumeInfo){display:flex;flex-wrap:wrap;gap:5px}
+ #openingMenu:has(.resumeInfo) .primary,#openingMenu:has(.resumeInfo) .btn{width:auto;min-width:0;font-size:12px}
+}
+
+
+
 
 
 

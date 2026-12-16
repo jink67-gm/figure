@@ -1,36 +1,17 @@
 const outdoors=makeLand()
-const keys=new Set(),castCache=new Map(),monCache=new Map()
+const keys=new Set(),castCache=new Map()
 const view=$('land'),brush=PX.pen(view)
-let map,spots=[],nearest,step,dir=0,lastPaint=0,pet,camX=0,camY=0,drawAgain=true
+let map,spots=[],nearest,step,dir=0,lastPaint=0,camX=0,camY=0,drawAgain=true
 const delta=[[0,1],[0,-1],[-1,0],[1,0]]
 let repeatAfter=0
 function stop(){
   repeatAfter=0
   step=null;keys.clear();drawAgain=true
 }
-function follower(){drawAgain=true}
 function playerFrame(id,d,foot,blink=false){
   const key=[id,d,foot,blink].join('-')
   if(!castCache.has(key))castCache.set(key,traveler(id,d,foot,blink))
   return castCache.get(key)
-}
-function mini(id,l,d,stride){
-  const rank=stage(l)
-  const key=[id,rank,d,stride].join('/')
-  if(monCache.has(key))return monCache.get(key)
-  const source=PX.sheet(1,1)
-  sprite(source,id,rank,false,d===1,stride)
-  const size=32+rank*2
-  const c=PX.sheet(size,size)
-  const ctx=c.getContext('2d')
-  ctx.imageSmoothingQuality='high'
-  if(d===3){
-    ctx.translate(size,0)
-    ctx.scale(-1,1)
-  }
-  ctx.drawImage(source,0,0,size,size)
-  monCache.set(key,c)
-  return c
 }
 function size(){
   const w=innerWidth,h=innerHeight
@@ -55,8 +36,6 @@ function build(){
     return v.kind!=='chest'||!s.loot.includes(v.z)
   })
   hud()
-  const side=[delta[3],delta[2],delta[0],delta[1]].find(([x,y])=>map.at(s.x+x,s.y+y)?.walk)||[0,1]
-  pet=map.trail?{x:s.x,y:s.y+1,dir:1}:{x:s.x+side[0],y:s.y+side[1]}
   size();updateTalk();render(performance.now());syncTrack()
 }
 function available(v){
@@ -162,12 +141,68 @@ function showLocation(v){
   const direction=[dy?(dy<0?'북쪽 ':'남쪽 ')+Math.abs(dy)+'칸':'',dx?(dx<0?'서쪽 ':'동쪽 ')+Math.abs(dx)+'칸':''].filter(Boolean)
   box(v.label,'<p>'+areas[s.zone]+' · '+(direction.join(' · ')||'바로 여기')+'</p>'+btn('atlas','내 위치'))
 }
+const guideSteps=[
+  ['team','내 도형몬','선두로 정한 친구가 배틀에 먼저 나가. 얼굴을 누르면 성장 기록을 볼 수 있어.'],
+  ['skills','기술 수첩','친구를 고르고 배운 기술을 눌러 봐. 배틀에서 쓸 첫 기술을 바꿀 수 있어.'],
+  ['bag','가방','열매 주스는 체력을 회복하고 별사탕은 경험치를 올려 줘.'],
+  ['atlas','탐험 지도','현재 위치와 주변을 살펴봐. 길을 따라 직접 걸어서 다음 마을로 가자!']
+]
+function guideTip(){
+  const tip=$('guideTip')
+  tip.hidden=!s.guide||s.lead===null
+  $('settings').classList.toggle('guideGlow',!tip.hidden)
+  if(!tip.hidden)tip.innerHTML='오른쪽 위 메뉴를 눌러 봐! ↗ '+btn('skipGuide','건너뛰기','skipGuide')
+}
+function startGuide(){
+  goBack()
+  s.guide=[]
+  persist()
+  guideTip()
+  $('settings').focus({preventScroll:true})
+}
+function endGuide(){
+  delete s.guide
+  persist()
+  guideTip()
+  goBack()
+  toast('방향키나 화면의 화살표로 걸어 봐!')
+}
+function skillsMenu(){
+  box('기술 수첩','<p class="note">기술을 확인할 도형몬을 골라 봐.</p>'+partyOrder().map(id=>
+    btn('book:'+id,art(id,level(id))+'<span>'+nick(id)+'<small>'+lesson(id,equipped(id)).name+'</small></span><em>보기 ›</em>','row')).join(''))
+}
 function fieldMenu(){
   if(s.lead===null)return settings()
-  box('모험 메뉴','<div class="fieldMenu">'+
-    btn('quest',icon('book')+'모험 일지')+btn('record',medal(0)+'배지 '+badges()+'/4')+
+  const pics=[art(s.lead,level(s.lead)),icon('book'),'<i class="bagPic"></i>',icon('pin')]
+  const guide=s.guide
+  const next=guide&&guideSteps.find(([key])=>!guide.includes(key))
+  const prompt=next?'<p class="guideText">'+guide.length+'/4　「'+next[1]+'」을 열어 봐!</p>':''
+  const cards=guideSteps.map(([key,label],i)=>{
+    const done=guide?.includes(key)
+    return btn('panel:'+i,pics[i]+'<span>'+(done?'✓ ':'')+label+'</span>','btn menuCard'+(key===next?.[0]?' primary':done?' visited':''))
+  }).join('')
+  box('모험 메뉴',prompt+'<div class="fieldMenu">'+cards+'</div>'+
+    (guide?btn('skipGuide','안내 건너뛰기','skipGuide'):'')+
+    '<div class="fieldMenu extras">'+btn('quest','모험 일지')+btn('record','배지 '+badges()+'/4')+
     btn('saveList','게임 저장')+btn('loadList','불러오기')+
     btn('settings','설정 · 도움말')+btn('titleScreen','시작 화면')+'</div>')
+}
+function openPanel(i){
+  const [key,,help]=guideSteps[i]
+  acts[key]()
+  let message=''
+  if(s.guide){
+    if(!s.guide.includes(key))s.guide.push(key)
+    const count=s.guide.length
+    const done=count===guideSteps.length
+    if(done){delete s.guide;guideTip();fx('loot')}
+    persist()
+    message='<p class="guideText">'+count+'/4　'+help+'</p>'
+    if(done)message+=primary('close','안내 완료 · 모험하기')
+  }
+  $('title').insertAdjacentHTML('afterend','<div class="panelNav">'+btn('fieldMenu','‹ 메뉴','menuBack')+message+'</div>')
+  $('close').onclick=()=>s.guide?fieldMenu():goBack()
+  popup.scrollTop=0
 }
 const grassEncounterRate=.18
 function checkGrassEncounter(cell){
@@ -218,7 +253,7 @@ function move(now){
   step={x:next.x,y:next.y,start:now,ms:152}
 }
 function arrive(){
-  const prior={x:s.x,y:s.y,dir:faceDir(step.x,step.y)}
+  const prior={x:s.x,y:s.y}
   if(step.push>=0){
     const t=s.trail
     t.undo.push({x:s.x,y:s.y,rocks:t.rocks.slice()})
@@ -226,7 +261,7 @@ function arrive(){
     t.rocks[step.push]=[step.tx,step.ty]
     fx(map.at(step.tx,step.ty).ch==='*'?'loot':'door');trailHud()
   }
-  s.x=step.x;s.y=step.y;pet=prior;step=null;drawAgain=true
+  s.x=step.x;s.y=step.y;step=null;drawAgain=true
   const cell=map.at(s.x,s.y)
   stepSound(cell.tile,(s.x+s.y)%2)
   if(map.trail)return trailArrival(cell)
@@ -306,18 +341,10 @@ function render(now){
     if(v.kind==='gate')trailGate(brush,x,y,v.z,cycle)
     if(v.kind==='chest')PX.treasure(brush,x,y)
     if(v.kind==='lakePrize')PX.treasure(brush,x,y)
-    if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&!done(v)&&distance(s.x,s.y,v)>1&&(v.key==='resident'?'quest':v.key==='coach'||v.key==='leader'||v.key==='boss')])
+    if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,first&&v.key==='quest'?3:0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&!done(v)&&distance(s.x,s.y,v)>1&&(v.key==='resident'?'quest':v.key==='coach'||v.key==='leader'||v.key==='boss')])
     if(v.kind==='exit'){
       r(x-1,y-7,3,5,'#fff7ac');for(let j=0;j<4;j++)r(x-3+j,y-3+j,7-j*2,1,'#fff7ac')
     }
-  }
-  if(!first){
-    let x=Math.round(16*(pet.x+(s.x-pet.x)*f))+8,y=Math.round(16*(pet.y+(s.y-pet.y)*f))+14
-    const dx=x-ax,dy=y-ay
-    x+=Math.round(dx*.45);y+=Math.round(dy*(dy<0?.82:.56))
-    const facing=step?pet.x<s.x?3:pet.x>s.x?2:pet.y<s.y?0:1:pet.dir??0
-    const stride=step&&f>.08&&f<.9?((s.x+s.y)%2?1:-1):0
-    people.push([x,y,mini(s.lead,level(s.lead),facing,stride),1+(stride?2:0)])
   }
   const walk=step&&f>.12&&f<.85?(s.x+s.y)%2?1:3:0
   people.push([ax,ay,playerFrame(6,dir,walk,cycle%21===19)])
@@ -390,6 +417,7 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(s.lead===null){
+    if($('storyBox'))return
     if(!e.repeat&&/^[1-3]$/.test(e.key))acts.pick([0,4,8][+e.key-1])
     return
   }
@@ -401,20 +429,17 @@ document.addEventListener('keydown',e=>{
   }else if(['Space','KeyE','KeyZ'].includes(e.code)){
     e.preventDefault()
     if(!e.repeat&&nearest)interact(nearest)
-  }else if(e.code==='KeyM')atlas()
+  }else if(e.code==='KeyM')openPanel(3)
+  else if(e.code==='Escape')fieldMenu()
 })
 document.addEventListener('keyup',e=>keys.delete(directions[e.code]))
 window.addEventListener('blur',stop)
 window.addEventListener('resize',()=>{size();if(battle)battleScene();else if(popup.open)render(performance.now())})
 $('talk').onclick=()=>interact(nearest)
-$('place').onclick=atlas
 $('goal').onclick=trailMenu
-$('atlas').onclick=atlas
-$('party').onclick=team
-$('bag').onclick=()=>bag()
 $('settings').onclick=fieldMenu
 const acts={
-  ...openingActions,
+  ...openingActions,fieldMenu,panel:openPanel,skills:skillsMenu,tutorial:startGuide,skipGuide:endGuide,
   manageTeam,moveUp:id=>moveFriend(id,-1),moveDown:id=>moveFriend(id,1),
   askRelease:id=>releaseFriend(id),release:id=>releaseFriend(id,true),
   waterGate:sluiceIntro,gatePlay:startSluice,gateTurn:turnSluice,gateUse:trySluice,
@@ -424,20 +449,20 @@ const acts={
   stamps:trainerLog,track:findTrainer,accept:acceptJob,complete:completeJob,visit:findResident,safe:()=>openSafe(),keyhole,fish:fishing,pull,book:skillBook,equip,
   close:goBack,team,inspect,record,quest,atlas,bag:()=>bag(),recover,shop:()=>bag(true),buy,use,
   pick(id){
-    box(names[id]+'과 함께할까?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'<br><em>'+bonuses[id]+'<br>'+matchup(id)+'</em><br>전용 기술 · '+lessons[id][0]+'<br>레벨 5와 10에 진화해.</p>'+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
+    box('첫 친구로 '+names[id]+' 어때?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'<br><em>'+bonuses[id]+'<br>'+matchup(id)+'</em><br>전용 기술 · '+lessons[id][0]+'<br>레벨 5와 10에 진화해.</p>'+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
   },
   choose(id){
     if(s.lead!==null)return
     previousAdventure=null
-    recruit(id);persist();goBack();build();fx('cry',id)
-    toast('북쪽 길을 따라 새싹 초원으로 가 보자!')
+    recruit(id);goBack();build();fx('cry',id)
+    startGuide()
   },
   claim(i){if(s.quests.includes(i))return;s.quests.push(i);s.coins+=30;s.candy++;persist();hud();fx('loot');quest()},
   swap(id){
     if(!own(id)?.hp||s.lead===id)return
     s.lead=id;goBack();fx('swap');fx('cry',id,.16)
     if(battle)moves()
-    else{persist();hud();follower()}
+    else{persist();hud()}
   },
   coach:()=>startFight('coach'),cave:()=>startFight('cave'),gym:i=>startFight('gym',i),
   music(){music=!music;save('music',music);syncTrack();settings()},

@@ -18,11 +18,12 @@
 <canvas id="land" aria-label="탐험 지도. 방향 버튼이나 방향키로 이동하세요."></canvas>
 <div class="hud">
  <div class="brand"><h1><img id="logo" alt="도형몬"></h1>
- <button id="place" class="dark"></button></div>
+ <div id="place" class="dark"></div></div>
  <nav id="nav">
- <button class="btn" id="atlas">지도</button><button class="btn square" id="settings" aria-label="모험 메뉴">☰</button>
+ <button class="btn square" id="settings" aria-label="모험 메뉴"><span></span></button>
  </nav>
 </div>
+<aside id="guideTip" class="dark" hidden></aside>
 <button id="goal" class="dark"></button>
 <div id="pad" aria-label="이동">
  <button data-dir="1" aria-label="위">▲</button>
@@ -31,9 +32,7 @@
  <button data-dir="0" aria-label="아래">▼</button>
 </div>
 <div id="dock">
- <button id="party" class="btn"></button>
  <button id="talk" class="btn primary" hidden></button>
- <button id="bag" class="btn"></button>
 </div>
 <section id="starter" class="panel" hidden>
  <h2><span class="ribbon">솔 박사</span>어떤 도형몬과 함께 떠날래?</h2>

@@ -1,6 +1,6 @@
 // Two linked chambers per destination. S is entry, E the beacon, * a pressure pad.
 const routesByZone=[null,
-  ['새잎 미로','덩굴 베기','가시덩굴로 걸어가서 동행 도형몬의 특징에 맞는 칼날을 골라 봐.','#9cf455',
+  ['새잎 미로','덩굴 베기','가시덩굴로 걸어가서 선두 도형몬의 특징에 맞는 칼날을 골라 봐.','#9cf455',
 `......E......
 .#####.#####.
 ...#...#...#.

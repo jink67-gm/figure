@@ -42,6 +42,7 @@ function loadSlot(i){
   const data=read('slot'+i,null)
   if(!data||battle)return
   if(!save('rpg',data))return box('불러오기 실패','<p>자동 저장 공간을 확인해 줘.</p>'+btn('close','닫기'))
+  $('storyBox')?.remove()
   previousAdventure=null
   s=data
   goBack()
@@ -57,6 +58,7 @@ function enterWorld(){
   syncTrack()
 }
 function titleScreen(){
+  $('storyBox')?.remove()
   goBack()
   stop()
   if(previousAdventure&&s.lead===null){
@@ -83,30 +85,34 @@ function askNewAdventure(){
     btn('saveList','현재 모험 저장')+' '+primary('story:0','새 모험 시작'))
 }
 const prologue=[
-  '반가워! 나는 별빛 마을의 솔 박사야. 어젯밤, 별똥별 하나가 연구소 앞에 떨어졌어.',
-  '아침에 보니 그 자리에서 세 친구가 꼼지락거리더구나. 몸통을 잘 봐. 사각기둥, 삼각뿔, 원기둥이 보이니?',
-  '한 친구와 북쪽 민들레 오솔길로 떠나 보렴. 네 관장의 배지를 모두 모으면 별빛 리그의 문이 열린단다!'
+  '어서 와! 나는 솔 박사야. 너도 별빛 리그에 도전하러 왔구나! 네 명의 관장을 이기고 배지를 모으면 출전할 수 있단다.',
+  '저기 북쪽 길이 보이니? 풀숲에서 도형몬을 만나면 몸통을 잘 살펴봐. 자, 누가 너와 첫 배틀에 나갈까?'
 ]
 function tellStory(page){
   goBack()
-  $('opening').hidden=false
-  $('world').inert=true
-  $('toast').hidden=true
-  paintSky()
+  if(page===0){
+    if(s.lead!==null)previousAdventure=s
+    s=fresh()
+    dir=2
+    build()
+    enterWorld()
+    $('starter').hidden=true
+    $('world').insertAdjacentHTML('beforeend','<section id="storyBox" class="panel prologue"></section>')
+  }
   const final=page===prologue.length-1
-  $('openingMenu').innerHTML='<div class="panel prologue">'+face(9)+
-    '<div><strong>솔 박사</strong><p aria-live="polite">'+prologue[page]+'</p></div><footer>'+
-    (final?'':btn('pickStarter','건너뛰기'))+primary(final?'pickStarter':'story:'+(page+1),final?'친구 고르기':'다음 ▶')+'</footer></div>'
-  $('openingMenu').querySelector('.primary').focus({preventScroll:true})
-  fx('cry',[0,4,8][page])
+  const scene=$('storyBox')
+  scene.innerHTML=face(9)+'<div><strong>솔 박사</strong><p aria-live="polite">'+prologue[page]+'</p></div><footer>'+
+    (final?'':btn('pickStarter','건너뛰기'))+primary(final?'pickStarter':'story:'+(page+1),final?'친구 고르기':'다음 ▶')+'</footer>'
+  scene.querySelector('.primary').focus({preventScroll:true})
+  animate(scene.querySelector('p'),[{opacity:0,translate:'0 5px'},{opacity:1,translate:'0 0'}],250)
 }
 const openingActions={
   resume:enterWorld,titleScreen,story:tellStory,
   pickStarter(){
-    if(s.lead!==null)previousAdventure=s
-    s=fresh()
-    build()
-    enterWorld()
+    $('storyBox')?.remove()
+    dir=0
+    $('starter').hidden=false
+    $('picks').querySelector('button').focus({preventScroll:true})
   },
   saveList:()=>showRecords(true),loadList:()=>showRecords(false),
   writeSlot:i=>writeSlot(i),overwrite:i=>writeSlot(i,true),
@@ -131,9 +137,9 @@ function paintSky(){
     r(x,y,1,1,'#fffce8')
     if(!rand(9)){r(x-2,y,5,1,'#ffedaf');r(x,y-2,1,5,'#ffffcf')}
   }
-  const moon=Math.round(w*.81)
-  dot(moon,41,16,16,'#fff5b1')
-  dot(moon-6,35,15,15,'#34358b')
+  const moon=Math.round(w*.86)
+  dot(moon,w<230?86:41,16,16,'#fff5b1')
+  dot(moon-6,w<230?80:35,15,15,w<230?'#6253b1':'#34358b')
   for(let i=0;i<w/38;i++){
     const x=rand(w),y=93+rand(43)
     for(let j=0;j<4;j++)dot(x+j*7,y-rand(5),10,4+rand(6),'#ffc3b7')
@@ -160,6 +166,6 @@ function paintSky(){
     line(X,y,X+1,y-2,rand(2)?'#389569':'#175960')
     if(!rand(10))PX.flower(p,X,y,['#ffcf56','#ff8397','#d2faff'][rand(3)])
   }
-  for(let i=0;i<3;i++)dot(Math.round(w/2+(i-1)*Math.min(61,w*.26)),207,18,4,'#132b4c88')
+
 }
 window.addEventListener('resize',()=>{if(!$('opening').hidden)paintSky()})
