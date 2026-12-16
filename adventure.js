@@ -117,6 +117,7 @@ function resident(i){
     if(i===2)buttons=primary('safe','금고 열기')
     if(i===3)buttons=primary('fish','낚시 시작')
   }else buttons=primary('book:'+s.lead,'기술 보기')
+  if(i===3&&!s.sluiceOpen)buttons+=' '+btn('waterGate','도형 수문 돕기')
   const detail=state===2?n.thanks:n.goal
   box(n.name,sender+(delivering?'<p>가온이 보낸 편지구나! 기다리고 있었어.</p>'+primary('complete:0','편지 전하기')+'<hr>':'')+
     '<div class="stats">'+n.job+' · '+['새 의뢰','진행 중','완료'][state]+'</div><p>'+detail+'</p>'+

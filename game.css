@@ -468,3 +468,11 @@ dialog p,.row,.choice.long{font-size:17px}
  #game .line{gap:4px}
 }
 #popup .mapNote{display:flex;align-items:center;cursor:default}
+#gateView{display:block;width:100%;image-rendering:pixelated}
+.gateHelper,.gateKeys{display:flex;align-items:center;justify-content:center;gap:8px}
+.gateHelper{margin-bottom:8px}
+.gateHelper canvas{width:54px}
+.gateKeys{flex-wrap:wrap}
+.gateKeys .btn{min-width:0;padding-inline:6px;font-size:clamp(13px,3.7vw,18px)}
+.gateKeys .primary{flex:1}
+#gateHint{min-height:3em;margin-bottom:0}

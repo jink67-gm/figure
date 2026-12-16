@@ -82,10 +82,15 @@ function build(){
   if(s.pixel!==1){s.pixel=1;s.room=null;[s.x,s.y]=hubs[s.zone];s.x++}
   const building=outdoors.spots.find(v=>v.kind==='door'&&v.z===s.zone&&v.key===s.room)
   map=s.pass?makePass(s.pass):s.trail?makeTrail(s.zone):building?roomMap(building):outdoors
+  if(map===outdoors)syncSluice()
   if(!map.at(s.x,s.y)?.walk){
     s.pass=null;s.trail=null;s.room=null;map=outdoors;[s.x,s.y]=hubs[s.zone];s.x++
   }
-  spots=map.spots.filter(v=>v.kind!=='chest'||!s.loot.includes(v.z))
+  spots=map.spots.filter(v=>{
+    if(v.key==='sluice')return !s.sluiceOpen
+    if(v.key==='lakePrize')return s.sluiceOpen&&!s.lakePrize
+    return v.kind!=='chest'||!s.loot.includes(v.z)
+  })
   hud()
   const side=[delta[3],delta[2],delta[0],delta[1]].find(([x,y])=>map.at(s.x+x,s.y+y)?.walk)||[0,1]
   pet=map.trail?{x:s.x,y:s.y+1,dir:1}:{x:s.x+side[0],y:s.y+side[1]}
@@ -159,6 +164,8 @@ function interact(v){
   if(map.pass&&v.key!=='wild')return passAction(v)
   if(v.kind==='door')return enterRoom(v)
   if(v.key==='trail')return openTrail(v.z)
+  if(v.key==='sluice')return sluiceIntro()
+  if(v.key==='lakePrize')return collectLakePrize()
   if(v.key==='exit')return exitRoom()
   if(v.key==='road')return roadBetween(v.n)
   if(v.key==='leader')return challenge(v.n)
@@ -290,6 +297,7 @@ function render(now){
     dot(x+Math.floor(t/6)+Math.round(Math.sin(t/3)),y-Math.floor(t),1+Math.floor(t/8),2+Math.floor(t/12),'#fffbdf')
   }
   ctx.globalAlpha=1
+  if(map===outdoors&&(visible(128,1376)||visible(200,1376)))drawSluice(brush,cycle)
   if(map===outdoors){
     for(const [a,b,c] of [[44,66,'#ffd22e'],[55,77,'#fd8dbe'],[46,42,'#85e6ff'],[49,49,'#ff9f56'],[19,79,'#ff88b2'],[86,82,'#fcde43']]){
       const t=time/1200+a,x=16*a+Math.round(19*Math.cos(t)),y=16*b+Math.round(8*Math.sin(t*2))
@@ -327,6 +335,7 @@ function render(now){
     if(map.pass)drawPassSpot(v,x,y,cycle)
     if(v.kind==='gate')trailGate(brush,x,y,v.z,cycle)
     if(v.kind==='chest')PX.treasure(brush,x,y)
+    if(v.kind==='lakePrize')PX.treasure(brush,x,y)
     if(v.kind==='npc')people.push([x,y,playerFrame(v.person||v.n,0,0,(cycle+v.x)%26===24),0,first&&v.key==='quest'||!first&&!done(v)&&distance(s.x,s.y,v)>1&&(v.key==='resident'?'quest':v.key==='coach'||v.key==='leader'||v.key==='boss')])
     if(v.kind==='wild')people.push([x,y,mini(v.n),3+Math.abs(2-((cycle+v.x)%4))])
     if(v.kind==='exit'){
@@ -424,6 +433,7 @@ $('party').onclick=team
 $('bag').onclick=()=>bag()
 $('settings').onclick=settings
 const acts={
+  waterGate:sluiceIntro,gatePlay:startSluice,gateTurn:turnSluice,gateUse:trySluice,
   followRoad:i=>walkPass(i===1),roadInfo:passInfo,solvePass,
   retryTrail:()=>openTrail(s.zone,s.trail.floor),
   leaveTrail(){if(map.trail&&map.at(s.x,s.y).ch==='S')leaveTrail()},chop,undoPush,

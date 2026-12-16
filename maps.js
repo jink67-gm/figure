@@ -167,6 +167,8 @@ function makeLand(){
   fill(7,84,14,8,'water')
   fill(13,82,3,2,'path');fill(13,84,3,4,'bridgeV')
   fill(16,83,6,1,'path')
+  obj('sluice','도형 수문',12,86,0,'sluice')
+  obj('lakePrize','달빛 보물상자',8,86,0,'lakePrize')
   // Two tiers of crystals and a split path on the summit.
   fill(38,13,21,3,'lawn')
   fill(39,14,18,1,'path');fill(46,12,5,6,'path')
