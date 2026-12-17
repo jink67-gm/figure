@@ -214,7 +214,7 @@ function passAction(v){
   if(v.key==='backPass')return endPass(true)
   if(v.key==='cache'){
     if(s.caches.includes(s.pass))return
-    s.caches.push(s.pass);s.juice++;s.coins+=20;changeMap();fx('loot');toast('보물 발견! 열매 주스 1개와 20코인')
+    s.caches.push(s.pass);s.items.juice++;s.coins+=20;changeMap();fx('loot');toast('보물 발견! 열매 주스 1개와 20코인')
     return
   }
   if(v.key==='summit'){

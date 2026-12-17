@@ -15,13 +15,14 @@ const forms=[
  [[45,42,11],[51,51,12],[56,61,13]],
  [[31,52,11],[29,72,11],[30,94,11]]
 ]
-function bodySize(id,rank=0){return forms[id][rank]}
+const speciesBase=id=>[2,5,8][id-14]??id
+function bodySize(id,rank=0){return forms[speciesBase(id)][rank]}
 const places=['새싹 초원','노을 산길','달빛 호수']
 const kinds=['1학기 · 각기둥','1학기 · 각뿔','2학기 · 원기둥과 원뿔']
-const names=['네모링','세모핀','꽃송이','보라콩','불씨뿔','여우별','눈송뿔','별밤이','버블통','딸기콘','납작악','쑥기린','집게돌','통펭이']
+const names=['네모링','세모핀','꽃송이','보라콩','불씨뿔','여우별','눈송뿔','별밤이','버블통','딸기콘','납작악','쑥기린','집게돌','통펭이','비취나비','월광여우','성운문어']
 const numbers=['','','','삼','사','오','육']
 const shapes=names.map((name,id)=>{
-  const n=[4,3,5,6,3,4,5,6,0,0,4,4,4,0][id], point=[4,5,6,7,9,12].includes(id)
+  const n=[4,3,5,6,3,4,5,6,0,0,4,4,4,0,5,4,0][id], point=[4,5,6,7,9,12,15].includes(id)
   const area=n?(point?1:0):2
   const solid=(n?numbers[n]+'각':'원')+(point?'뿔':'기둥')
   const base=n?numbers[n]+'각형':'원'

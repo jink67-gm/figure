@@ -20,11 +20,11 @@ function collectLakePrize(){
   if(!s.sluiceOpen||s.lakePrize)return
   s.lakePrize=true
   s.coins+=50
-  s.candy++
+  s.items.nova++
   persist()
   build()
   fx('loot')
-  box('달빛 보물상자','<p>별사탕 1개와 50코인을 얻었어!</p>'+primary('close','모험 계속'))
+  box('달빛 보물상자','<p>별빛 포획구 1개와 50코인을 얻었어!</p>'+primary('close','모험 계속'))
 }
 
 let sluiceGame

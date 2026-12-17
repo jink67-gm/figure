@@ -6,7 +6,8 @@ const palettes = [
   'e2fcfd 88e5ff 55b9fa 437bd8 3e458f', 'feccf5 db80f2 af52d8 8032ac 522682',
   'daffff 7bedfc 37c6f1 2784d2 37499a','fff4e1 ffbcda f98cbc d459a0 944779',
   'deffa5 92ed6d 51b859 28754f 174951','fffccc ffd74e f9a12a b35930 743540',
-  'ffe9bc ff9c70 f14d39 b7293a 722049','deffff 79cbff 3377b8 254477 172d56'
+  'ffe9bc ff9c70 f14d39 b7293a 722049','deffff 79cbff 3377b8 254477 172d56',
+  'fbfff6 8fffc7 21e1aa 1789a0 49327e','fffadb c9baff 8984ff 533bbb 32245f','fff2fe fe91fa c150ef 593bac 272664'
 ].map(p=>p.split(' ').map(c=>'#'+c))
 
 // Draw each pose once on a subpixel grid, then sample crisp, whole pixels.
@@ -24,6 +25,8 @@ function drawCreature(id,s,blink,back){
   g.lineJoin=g.lineCap='round'
   const ink='#231c39',white='#fffef5',cream='#fff0b5',pink='#ff7886',gold='#ffbd28'
   const baseColors=palettes[id]
+  const rare=id>=14
+  id=speciesBase(id)
   const leaf=['#dcff78','#95e735','#4fbd43','#198556','#195166']
   const honey=['#fffab7','#ffdf53','#ffad26','#dc5926','#873149']
   const snow=['#ffffff','#fff5d9','#ffdab0','#e29886','#9a505b']
@@ -37,7 +40,7 @@ function drawCreature(id,s,blink,back){
     ['#59d8ff','#2785ef'],['#ffacbc','#ed4e83'],['#58d5a0','#11977d'],['#ffe676','#ffae25'],
     ['#ff865f','#d9224e'],['#87e3fa','#2daacc']
   ]
-  const p=last?[baseColors[0],...regalia[id],...baseColors.slice(3)]:baseColors
+  const p=last&&!rare?[baseColors[0],...regalia[id],...baseColors.slice(3)]:baseColors
   const [f,l,m,d,v]=p
   function fill(path,color,edge=ink,width=1.6){
     const q=typeof path==='string'?new Path2D(path):path
@@ -200,6 +203,11 @@ function drawCreature(id,s,blink,back){
       }
       if(!back)line('M'+(ring[0][0]+8)+' '+(ring[0][1]-1)+'L50 '+(y-4),white,1.5)
     }
+  }
+  if(rare){
+    oval(50,49,43,43,null,gold,2)
+    oval(50,49,40,40,null,cream,1)
+    pair(()=>{star(10,32,6);star(18,17,4,ice)})
   }
   if(id===0){
     const y=[42,48,53][s]
@@ -516,6 +524,13 @@ function drawCreature(id,s,blink,back){
     if(last)pair(()=>{petal(35,77,-2.18,25,ice);star(15,38,6,ice)})
     if(last)crown(50,21)
     else pair(()=>petal(41,y-4,-1.12,16+6*s,ice))
+  }
+  if(rare){
+    if(id===2)pair(()=>{petal(33,71,-2.35,28,leaf);star(19,41,7);jewel(20,70,5,ice)})
+    if(id===5)pair(()=>{petal(40,79,-1.67,31,p);star(24,59,6)})
+    if(id===8)pair(()=>{petal(39,76,-2.26,24,p);jewel(29,40,5,honey)})
+    star(50,id===2?42:32,7)
+    pair(()=>star(9,86,4,ice))
   }
   // Keep the silhouette opaque even where a curve crossed a pixel centre.
   const raw=g.getImageData(0,0,300,300).data

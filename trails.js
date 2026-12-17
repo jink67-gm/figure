@@ -309,8 +309,8 @@ function trailArrival(cell){
   if(!t.floor)return openTrail(s.zone,1)
   s.seals??=[]
   const first=!s.seals.includes(s.zone)
-  if(first){s.seals.push(s.zone);s.coins+=60;s.candy++;s.juice++}
+  if(first){s.seals.push(s.zone);s.coins+=60;s.items.nova++;s.items.juice++}
   const name=routesByZone[s.zone][0]
   leaveTrail();fx('loot')
-  box(name+' 돌파!','<p>★ 탐험 보석 '+s.seals.length+'/4</p><p>'+(first?'보석과 함께 60코인, 별사탕과 열매 주스를 하나씩 받았어!':'이곳의 보석을 이미 얻었어.')+'</p>'+primary('close','돌아가기')+trailList())
+  box(name+' 돌파!','<p>★ 탐험 보석 '+s.seals.length+'/4</p><p>'+(first?'보석과 함께 60코인, 별빛 포획구와 열매 주스를 하나씩 받았어!':'이곳의 보석을 이미 얻었어.')+'</p>'+primary('close','돌아가기')+trailList())
 }

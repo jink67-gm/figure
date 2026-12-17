@@ -15,7 +15,10 @@ const lessons=[
  ['꼬리 치기','수풀 잠복','강물 가르기','늪지 감옥','거대 턱'],
  ['잎사귀 뻗기','구름 충전','전기 뿔','천둥 걸음','하늘 울림'],
  ['집게 튕기기','돌껍질','산호 찌르기','쌍집게','바위 쪼개기'],
- ['눈길 질주','얼음 미끄럼','물속 숨기','빙판 회전','빙산 충돌']
+ ['눈길 질주','얼음 미끄럼','물속 숨기','빙판 회전','빙산 충돌'],
+ ['비취 인분','숲의 맥박','덩굴 방패','정원의 숨결','고대의 숲'],
+ ['별불','달 그림자','여우불 흡수','그믐 베기','만월의 춤'],
+ ['성운 방울','파도 장막','은하 충전','혜성 파도','별의 바다']
 ]
 const traits=[
  {desc:'피해 절반 방어',guard:.5},
@@ -32,7 +35,7 @@ const traits=[
 const pathsOfStudy=[
  [0,1,2,3,6],[1,4,6,7,3],[2,0,5,4,9],[3,5,1,6,7],[4,7,0,3,4],
  [5,2,3,8,6],[6,0,8,1,4],[7,4,6,5,3],[8,1,0,4,5],[9,5,1,6,2],
- [4,0,5,3,7],[2,1,4,6,3],[0,8,4,5,7],[1,4,6,9,4]
+ [4,0,5,3,7],[2,1,4,6,3],[0,8,4,5,7],[1,4,6,9,4],[2,9,6,5,8],[4,3,5,7,4],[8,6,9,4,3]
 ]
 // Neutral skills are independent of the type multiplier.
 function lesson(id,k){
@@ -56,7 +59,7 @@ function skillBook(id){
     return known?btn('equip:'+((id+1)*100+k+1),label+'<em>'+(k===active?'장착 중':'장착')+'</em>','row'+(k===active?' selected':'')):'<div class="row future">'+label+'<em>미습득</em></div>'
   }).join('')
   box(nick(id)+'의 기술',art(id,level(id),'bookMon')+
-    '<div class="stats">전용 필살기 · '+skills[id]+'<br>기력 4 · '+bonuses[id]+'</div>'+
+    '<div class="stats">첫 기술 효과 · '+conditions[ailments[id]][0]+' 3턴<br>전용 필살기 · '+skills[id]+'<br>기력 4 · '+bonuses[id]+'</div>'+
     '<p class="note">첫 칸에 쓸 기술을 골라 봐. 기술은 한 번 사용하면 두 턴 동안 몸통박치기로 바뀌어.</p>'+
     lines+(battle?'':btn('inspect:'+id,'성장 기록')+' ')+primary('close',battle?'배틀로':'닫기'))
 }

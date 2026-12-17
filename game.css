@@ -686,6 +686,63 @@ dialog p,.row,.choice.long{font-size:17px}
  #openingMenu:has(.resumeInfo){display:flex;flex-wrap:wrap;gap:5px}
  #openingMenu:has(.resumeInfo) .primary,#openingMenu:has(.resumeInfo) .btn{width:auto;min-width:0;font-size:12px}
 }
+/* Status badges, guardian arrivals and evolution */
+#arena .hp .ail,.ail{display:inline-block;margin-left:4px;background:#773979;color:white;font-size:12px;padding:3px;white-space:nowrap}
+.typeRead{color:#98ffd1}
+.typeRead.weak{color:#ffae91}
+#rareEntrance,.evolveStage{
+ position:relative;isolation:isolate;overflow:hidden;color:#fffbd7;
+ background:radial-gradient(circle at center,#527dde 0,#3c3283 42%,#151337 76%);
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px
+}
+#rareEntrance{position:absolute;inset:0;width:100%;height:100%;z-index:40;font-size:clamp(17px,4vmin,34px)}
+#rareEntrance span,#rareEntrance strong{color:#ffe97b;text-shadow:0 4px #512d76}
+#rareEntrance em{font-style:normal;color:white;font-size:.77em}
+.evolveStage{height:min(43dvh,330px);border:4px solid var(--ink)}
+#rareEntrance:before,.evolveStage:before{
+ content:"";position:absolute;z-index:-1;width:230vmax;height:230vmax;
+ background:repeating-conic-gradient(#acebff24 0deg 5deg,transparent 5deg 16deg);
+ animation:orbit 26s linear infinite
+}
+#rareEntrance div,.evolveStage div{position:relative;width:min(52vw,42dvh,318px);aspect-ratio:1}
+.evolveStage div{width:min(56vw,36dvh,260px)}
+#rareEntrance div:before,.evolveStage div:before{
+ content:"";position:absolute;inset:0;border-radius:50%;border:3px dashed #ffec9d;
+ box-shadow:0 0 28px #73e9ff,inset 0 0 26px #ba7dff;animation:orbit 13s linear infinite reverse
+}
+#rareEntrance div:after,.evolveStage div:after{
+ content:"✦";position:absolute;left:45%;top:44%;color:transparent;font-size:22px;
+ text-shadow:5vmin -18vmin #fffbb1,-19vmin -8vmin #ffe573,19vmin 4vmin #fff,-11vmin 17vmin #fff,-17vmin 8vmin #a4ffff,14vmin 16vmin #fff8bb;
+ animation:orbit 9s linear infinite
+}
+#rareEntrance canvas,.evolveStage canvas{position:absolute;inset:6%;width:88%;height:88%;image-rendering:pixelated;filter:drop-shadow(0 5px 2px #17094288)}
+#rareEntrance canvas{animation:awaken 1.25s both}
+.evolveStage canvas:first-child{animation:ascend 1.45s both}
+.evolveStage canvas:last-child{animation:awaken 1.15s 1.36s both}
+@keyframes orbit{to{rotate:360deg}}
+@keyframes ascend{0%,25%{opacity:1}75%{scale:1.08;filter:brightness(4)}100%{scale:.08;filter:brightness(6);opacity:0}}
+@keyframes awaken{0%{opacity:0;scale:.05;filter:brightness(6)}44%{opacity:1;scale:1.13;filter:brightness(3)}74%{scale:.95}100%{scale:1}}
+@media(prefers-reduced-motion:reduce){
+ #rareEntrance *,#rareEntrance:before,#rareEntrance div:before,#rareEntrance div:after,.evolveStage *,.evolveStage:before,.evolveStage div:before,.evolveStage div:after{animation:none!important}
+ .evolveStage canvas:first-child{display:none}
+}
+@media(max-width:600px){
+ #battleTop #encounter{font-size:12px;white-space:normal;text-align:center}
+ .typeRead{display:block}
+ #game #quiz .line{gap:4px}
+ #game #quiz .line button{font-size:13px;padding-inline:5px}
+ #game #choices .move span{font-size:11px}
+}
+.supply1{filter:hue-rotate(-48deg)}.supply2{filter:hue-rotate(49deg)}
+.supply3{filter:hue-rotate(177deg)}.supply4{filter:hue-rotate(-86deg)}
+.supply5{filter:hue-rotate(-41deg)}.supply6{filter:hue-rotate(65deg)}
+.supply8{filter:hue-rotate(97deg)}
+#popup .guardianRow{display:flex;align-items:center;gap:9px}
+#popup .guardianRow canvas{width:48px}
+#popup .guardianRow span{flex:1}
+#popup .guardianRow em{font-size:13px;max-width:36%;white-space:normal}
+
+
 
 
 

@@ -231,7 +231,7 @@ function fx(key='click',id=0,delay=0){
     case 'door':sweep(0,205,430,.153,.12);hiss(.13,1480,420,.086);sweep(.135,177,70,.108);break
     case 'rustle':hiss(0,4300,690,.196);hiss(.075,1400,3700,.132);break
     case 'cry':{
-      const f=[435,605,703,312,365,540,718,273,388,650,182,514,259,810][id]
+      const f=[435,605,703,312,365,540,718,273,388,650,182,514,259,810,920,467,612][id]
       sweep(0,f,f*(id%2?1.65:.73),.142,.11)
       sweep(.118,f*1.32,f*(id%3?.61:1.85),.218,.103)
       beep(.12,62+id,.15,.05,'pulse');break
@@ -248,7 +248,7 @@ function fx(key='click',id=0,delay=0){
       break
     case 'special':
       // Species order follows the field guide. Attacks land near 370 ms.
-      switch(id){
+      switch(speciesBase(id)){
         case 0:for(let j=0;j<4;j++)hiss(j*.083,830+j*300,5100,.205,.19);break
         case 1:for(let j=0;j<4;j++)sweep(j*.08,720+j*90,275,.126,.11);break
         case 2:[76,84,79,88,83,91].forEach((p,j)=>beep(.06*j,p,.239,.112,'bell'));break

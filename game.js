@@ -22,19 +22,25 @@ function modal(title,html){
   if(!popup.open)popup.showModal()
   popup.scrollTop=0
 }
-popup.onclick=e=>{if(e.target===popup){const r=popup.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close()}}
+popup.onclick=e=>{if(popup.querySelector(".evolveStage"))return;if(e.target===popup){const r=popup.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close()}}
 $('logo').src=titleLogo()
 const areas=['별빛 마을', ...places,'수정 봉우리']
 const evolved=[
  ['네모싹','네모가든'],['세모윙','세모스톰'],['꽃봉오리','꽃의여왕'],['보라뿔','보라드래곤'],
  ['불꽃뿔','태양뿔'],['여우달','여우해'],['눈보라','설산왕'],['별무리','은하왕'],['버블핀','파도킹'],['딸기봉','딸기퀸'],
- ['강턱이','늪지제왕'],['구름목','하늘기린'],['집게성','산호장군'],['눈통이','빙하황제']
+ ['강턱이','늪지제왕'],['구름목','하늘기린'],['집게성','산호장군'],['눈통이','빙하황제'],
+ ['비취날개','녹빛여왕'],['반달령','만월구미'],['은하문어','성운군주']
 ]
-const skills=['잎새 돌풍','회오리 날개','꽃비','보랏빛 파동','화염 폭풍','햇살 소나기','얼음 결정','별빛 샤워','해일','딸기 소나기','늪지 덮치기','번개 줄기','산호 가위','빙하 잠수']
-const bonuses=['한 턴 방어막','회피 후 기력 +1','HP 22 회복','다음 공격 2배','추가 피해 12','피해 절반 흡수','한 턴 얼리기','상성 무시 강타','HP 10 회복과 방어','추가 피해 7과 기력 +2','추가 피해 15','다음 공격 2배 · 기력 +1','방어 · 기력 +1','HP 18 회복 · 기력 +1']
+const skills=['잎새 돌풍','회오리 날개','꽃비','보랏빛 파동','화염 폭풍','햇살 소나기','얼음 결정','별빛 샤워','해일','딸기 소나기','늪지 덮치기','번개 줄기','산호 가위','빙하 잠수','생명의 정원','월식 참격','성운 결계']
+const bonuses=['한 턴 방어막','회피 후 기력 +1','HP 22 회복','다음 공격 2배','추가 피해 12','피해 절반 흡수','한 턴 얼리기','상성 무시 강타','HP 10 회복과 방어','추가 피해 7과 기력 +2','추가 피해 15','다음 공격 2배 · 기력 +1','방어 · 기력 +1','HP 18 회복 · 기력 +1','HP 30 회복 · 해제','상성 무시 · 흡수','방어 · 기력 +2']
 const types=['각기둥','각뿔','원기둥','원뿔']
 const typeOf=id=>shapes[id].n?Number(shapes[id].point):2+Number(shapes[id].point)
-function advantage(a,b){return [1,1.5,1,.7][(typeOf(b)-typeOf(a)+4)%4]}
+function advantage(a,b,gap=0){
+  const direction=(typeOf(b)-typeOf(a)+4)%4
+  if(direction===1)return +(2-.10*Math.min(4,Math.max(0,-gap))).toFixed(2)
+  if(direction===3)return +(.25+.06*Math.min(4,Math.max(0,gap))).toFixed(2)
+  return 1
+}
 const matchup=id=>types[typeOf(id)]+' · '+types[(typeOf(id)+1)%4]+'에 강함'
 
 const gyms=[
@@ -44,7 +50,7 @@ const gyms=[
  {name:'루나',face:21,color:'#be8df9',badge:'초승달',symbol:'☾',type:'종합 응용',team:[2,7,8],lv:9,quote:'그동안 배운 도형의 규칙을 모두 써야 할 거야.'},
  {name:'노바',face:20,color:'#ffcf45',badge:'챔피언',symbol:'★',type:'별빛 리그',team:[3,5,9],lv:11,quote:'네 친구들과 함께 어디까지 성장했는지 보여 줘!'}
 ]
-const fresh=()=>({rules:2,cleared:[],jobs:[0,0,0,0,0],collection:{},lead:null,zone:0,x:49,y:74,pixel:1,room:null,coins:30,juice:3,candy:1,won:[],loot:[],wins:0,quests:[],correct:0})
+const fresh=()=>{const data={rules:2,cleared:[],jobs:[0,0,0,0,0],collection:{},lead:null,zone:0,x:49,y:74,pixel:1,room:null,coins:30,won:[],loot:[],wins:0,quests:[],correct:0};stock(data);return data}
 let s=read('rpg',null),battle=null
 const ids=()=>Object.keys(s.collection).map(Number)
 const milestones=[0,40,90,150,220,300,390,490,600,720,850,990]
@@ -56,7 +62,7 @@ function xpLabel(id){
 }
 const titleAt=(id,l)=>evolved[id][stage(l)-1]||names[id]
 const nick=id=>titleAt(id,level(id))
-const maxHP=id=>48+level(id)*6+stage(level(id))*8
+const maxHP=id=>48+level(id)*6+stage(level(id))*8+(id>=14?16:0)
 const own=id=>s.collection[id]
 const badges=()=>s.won.filter(i=>i<4).length
 function recruit(id,l=1){
@@ -117,7 +123,7 @@ function hud(){
   if(map.trail)return trailHud()
 }
 function member(id){
-  return art(id,level(id))+'<span>'+nick(id)+' <small>Lv.'+level(id)+' · HP '+own(id).hp+'/'+maxHP(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
+  return art(id,level(id))+'<span>'+nick(id)+' '+statusTag(own(id))+' <small>Lv.'+level(id)+' · HP '+own(id).hp+'/'+maxHP(id)+'</small>'+bar(own(id).hp,maxHP(id))+'</span>'
 }
 function partyOrder(){
   // Older saves showed the walking partner first. Append later catches in capture order.
@@ -189,7 +195,7 @@ function team(){
     const active=id===s.lead
     const info=member(id)
     if(battle){
-      const label=active?'출전 중':!own(id).hp?'기절':'교체 ×'+advantage(id,battle.id)
+      const label=active?'출전 중':!own(id).hp?'기절':'교체 ×'+advantage(id,battle.id,level(id)-battle.l)
       return btn('swap:'+id,info+'<em>'+label+'</em>','row'+(active?' selected':''))
     }
     const action=active?'<em>선두</em>':own(id).hp?btn('swap:'+id,'선두로') :btn('bag','회복')
@@ -198,7 +204,7 @@ function team(){
   box(battle?'교체할 친구 선택':'내 도형몬 · '+ids().length,(battle?'':btn('dex','도감 '+dexIds().length+'/'+shapes.length)+' '+btn('manageTeam','목록 편집'))+rows.join(''))
 }
 function dex(){
-  box('도형몬 도감　'+dexIds().length+'/'+shapes.length,kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn((own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:dexIds().includes(id)?names[id]+' · 등록됨':places[i]+' · 서식지'),'tile'+(dexIds().includes(id)?'':' locked'))).join('')+'</div>').join(''))
+  box('도형몬 도감　'+dexIds().length+'/'+shapes.length,btn('rareLog','★ 희귀 추적')+kinds.map((k,i)=>'<em>'+k+'</em><div class="grid">'+shapes.filter(m=>m.area===i).map(({id})=>btn(id>=14&&!own(id)?'rareLog':(own(id)?'inspect:':'roadInfo:')+(own(id)?id:i+1),'<small>'+(id>=14?'★ ':'')+'No. '+(id+1)+'</small>'+art(id,own(id)?level(id):1)+(own(id)?nick(id)+' · '+shapes[id].solid:dexIds().includes(id)?names[id]+' · 등록됨':places[i]+(id>=14?' · 희귀 추적':' · 서식지')),'tile'+(dexIds().includes(id)?'':' locked'))).join('')+'</div>').join(''))
 }
 const fieldNotes=[
   '새싹 거북의 등딱지는 사각기둥이야. 새싹 아래의 사각형을 찾아봐.',
@@ -214,7 +220,10 @@ const fieldNotes=[
   '물 위에 낮게 뜨는 악어야. 등은 납작하고 긴 사각기둥이야.',
   '기린의 기다란 목은 사각기둥이야. 납작악과 꼭짓점 수를 비교해 봐.',
   '집게 사이의 넓고 낮은 등딱지는 사각뿔이야. 옆면은 모두 삼각형이지.',
-  '뒤뚱뒤뚱 걷는 펭귄이야. 키가 자라도 원기둥의 두 밑면은 서로 평행해.'
+  '뒤뚱뒤뚱 걷는 펭귄이야. 키가 자라도 원기둥의 두 밑면은 서로 평행해.',
+  '★ 비취나비 · 오각기둥 수호자. 중독에 걸리지 않아.',
+  '★ 월광여우 · 사각뿔 수호자. 화상에 걸리지 않아.',
+  '★ 성운문어 · 원기둥 수호자. 감전에 걸리지 않아.'
 ]
 function inspect(id){
   const m=shapes[id],l=level(id),st=stage(l)
@@ -238,52 +247,105 @@ function grow(id,n){
   }
   return result
 }
+const conditions={
+  poison:['중독','행동 뒤 최대 HP의 8% 감소 · HP 1은 남아'],
+  burn:['화상','공격 피해 30% 감소'],
+  shock:['감전','공격으로 얻는 기력 1 감소 · 적은 강공 약화']
+}
+const ailments=['poison','shock','poison','poison','burn','burn','shock','shock','shock','poison','poison','shock','burn','shock','poison','burn','shock']
+function statusTag(mon){
+  return mon.status?'<b class="ail">'+conditions[mon.status][0]+' '+mon.turns+'</b>':''
+}
+function wearOff(mon,max){
+  if(!mon.status)return 0
+  const tick=mon.status==='poison'?Math.max(0,Math.min(mon.hp-1,Math.ceil(max*.08))):0
+  mon.hp-=tick
+  if(--mon.turns<=0||!mon.hp)clearStatus(mon)
+  return tick
+}
+function clearStatus(mon){delete mon.status;delete mon.turns}
+function restoreAll(){
+  for(const id of ids()){own(id).hp=maxHP(id);clearStatus(own(id))}
+}
 function recover(){
-  ids().forEach(id=>own(id).hp=maxHP(id));persist();hud();fx('heal')
-  box('회복 완료',face(9)+'<p>모두 건강해졌어! 언제든 무료로 쉬어 가렴.</p>'+primary('close','모험 계속하기'))
+  restoreAll();persist();hud();fx('heal')
+  box('회복 완료',face(9)+'<p>모두 건강해졌어! 체력과 상태이상을 전부 회복했어.</p>'+primary('close','모험 계속하기'))
+}
+const supplies=[
+  {key:'juice',name:'열매 주스',hp:40,cost:15},
+  {key:'tonic',name:'튼튼 물약',hp:85,cost:32},
+  {key:'elixir',name:'별빛 영약',hp:999,cure:'all',cost:70},
+  {key:'antidote',name:'해독제',cure:'poison',cost:8},
+  {key:'salve',name:'화상 연고',cure:'burn',cost:8},
+  {key:'ground',name:'절연 허브',cure:'shock',cost:8},
+  {key:'remedy',name:'만능 치료약',cure:'all',cost:18},
+  {key:'orb',name:'포획구',bonus:0,cost:10},
+  {key:'nova',name:'별빛 포획구',bonus:.09,cost:36}
+]
+function stock(data){
+  if(data.candy!=null){data.coins+=55*data.candy;delete data.candy}
+  data.items??={juice:data.juice??3,tonic:1,elixir:0,antidote:1,salve:1,ground:1,remedy:1,orb:6,nova:1}
+  delete data.juice
+  data.tracks??=[0,0,0]
+}
+stock(s)
+function supplyText(item){
+  if(item.bonus!=null)return item.bonus?'포획 판정 구간 확대':'야생 도형몬 포획'
+  if(item.hp===999)return 'HP와 상태이상 모두 회복'
+  if(item.hp)return 'HP '+item.hp+' 회복'
+  return (item.cure==='all'?'모든 상태이상':conditions[item.cure][0])+' 치료'
+}
+function usable(item,id){
+  const mon=own(id)
+  return mon&&s.items[item.key]>0&&((item.hp&&mon.hp<maxHP(id))||
+    (mon.status&&(item.cure==='all'||mon.status===item.cure)))
+}
+function supplyRow(item,i,action,enabled,label){
+  const kind=item.bonus!=null?'gem':item.hp?'heart':'leaf'
+  const html='<i class="supply'+i+'">'+icon(kind)+'</i><span>'+item.name+' × '+s.items[item.key]+'<small>'+supplyText(item)+'</small></span><em>'+label+'</em>'
+  return enabled?btn(action+':'+i,html,'row item'):'<div class="row item future">'+html+'</div>'
 }
 function bag(shop=false){
-  const items=[['열매 주스','HP 40 회복',s.juice,15,'heart'],['별사탕','경험치 +25',s.candy,55,'spark']]
-  const rows=items.map(([name,effect,count,cost,pic],i)=>{
-    const action=shop?'buy:':'chooseItem:'
-    const label=shop?cost+' 코인':count?'주기':'없음'
-    const content='<i>'+icon(pic)+'</i><span>'+name+' × '+count+'<small>'+effect+'</small></span><em>'+label+'</em>'
-    if(shop?s.coins<cost:!count)return '<div class="row item future">'+content+'</div>'
-    return btn(action+i,content,'row item')
-  })
-  box(shop?'햇살 상점':'가방','<div class="balance">'+coin+' '+s.coins+' 코인</div>'+rows.join('')+(shop?btn('bag','가방 보기'):''))
+  const fight=!!battle
+  const rows=supplies.map((item,i)=>{
+    const count=s.items[item.key],tool=item.bonus!=null
+    if(fight&&(tool||!count))return ''
+    const ok=shop?s.coins>=item.cost:!tool&&(fight?usable(item,s.lead):count>0)
+    return supplyRow(item,i,shop?'buy':'chooseItem',ok,shop?item.cost+' 코인':tool?'포획용':!count?'없음':ok?'사용':'불필요')
+  }).join('')
+  box(shop?'햇살 상점':'가방',(fight?'<p>'+nick(s.lead)+'　HP '+own(s.lead).hp+'/'+maxHP(s.lead)+' '+statusTag(own(s.lead))+'</p><p class="note">약을 쓰면 한 턴이 지나고 상대가 공격해.</p>':
+    '<div class="balance">'+coin+' '+s.coins+' 코인</div>')+(rows||'<p>약이 없어. 햇살 상점에서 사자!</p>')+
+    (shop?btn('bag','가방 보기'):fight?btn('close','배틀로'):'<p class="note">포획구는 배틀 중 포획 버튼으로 써. 약은 기절한 친구에게도 쓸 수 있어.</p>'))
 }
 function chooseItem(i){
-  const rows=partyOrder().map(id=>{
-    const full=i?level(id)>=12:own(id).hp===maxHP(id)
-    const status=i?'최고 레벨':'HP 가득'
-    if(full)return '<div class="row future">'+member(id)+'<em>'+status+'</em></div>'
-    return btn('use:'+(i*100+id),member(id)+'<em>주기</em>','row')
-  })
-  box(i?'별사탕을 줄 친구':'주스를 줄 친구',rows.join('')+btn('bag','가방으로'))
+  const item=supplies[i]
+  if(battle){
+    if(battle.busy||!battle.live||!usable(item,s.lead))return
+    goBack();return playTurn(4,i)
+  }
+  const rows=partyOrder().map(id=>usable(item,id)?btn('use:'+(i*100+id),member(id)+'<em>주기</em>','row'):
+    '<div class="row future">'+member(id)+'<em>불필요</em></div>').join('')
+  box(item.name,rows+btn('bag','가방으로'))
 }
 function buy(i){
-  let cost=i?55:15
-  if(s.coins<cost)return notice('코인이 부족해','대결에서 이기거나 보물상자를 찾아봐.','shop')
-  s.coins-=cost;s[i?'candy':'juice']++;fx('buy');persist();hud();bag(true)
+  const item=supplies[i]
+  if(battle||s.coins<item.cost)return
+  const y=popup.scrollTop
+  s.coins-=item.cost;s.items[item.key]++;persist();hud();fx('buy');bag(true);popup.scrollTop=y
 }
-function juice(id=s.lead){
-  if(!s.juice||own(id).hp===maxHP(id))return false
-  s.juice--;own(id).hp=Math.min(maxHP(id),own(id).hp+40)
-  fx('drink');return true
+function give(item,id){
+  if(!usable(item,id))return false
+  const mon=own(id)
+  s.items[item.key]--
+  mon.hp=Math.min(maxHP(id),mon.hp+(item.hp||0))
+  if(item.cure==='all'||mon.status===item.cure)clearStatus(mon)
+  fx('heal')
+  return true
 }
 function use(value){
-  const i=Math.floor(value/100),id=value%100
-  if(!own(id)||battle)return
-  if(!i){
-    if(!juice(id))return notice('사용할 수 없어',s.juice?'이미 체력이 가득 찼어.':'상점에서 열매 주스를 구할 수 있어.','bag')
-    persist();hud();bag();return
-  }
-  if(!s.candy||level(id)>=12)return notice('사용할 수 없어',s.candy?'이미 최고 레벨이야.':'상점에서 별사탕을 구할 수 있어.','bag')
-  s.candy--
-  const before=level(id),msg=grow(id,25)
-  persist();hud();fx(msg.includes('진화')?'evolve':msg?'level':'pluck')
-  box('별사탕 사용',growthCard(id,before,msg||'경험치 +25')+btn('book:'+id,'기술 보기')+' '+primary('bag','가방으로'))
+  const item=supplies[Math.floor(value/100)],id=value%100
+  if(battle||!give(item,id))return
+  persist();hud();bag()
 }
 function notice(title,msg,back='close'){box(title,'<p>'+msg+'</p>'+primary(back,'확인'))}
 function record(){
@@ -293,14 +355,14 @@ function record(){
 }
 function quest(){
   let list=[[dexIds().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[dexIds().length===shapes.length,'도감 완성하기']]
-  box('모험 일지',face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 누르면 위치를 알려 줄게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별사탕 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
+  box('모험 일지',btn('rareLog','★ 희귀 도형몬 추적')+face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 누르면 위치를 알려 줄게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별빛 포획구 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
 }
 function settings(){
   const records=s.lead===null?btn('titleScreen','시작 화면'):''
   box('게임 설정',records+'<p style="color:#187658">♪ '+tunes[currentTheme()].title+'</p>'+btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
     '<p><label for="musicVolume">음악 크기 </label><input type="range" id="musicVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+musicLevel+'"> <output id="musicValue">'+musicLevel+'%</output></p>'+
     '<p><label for="soundVolume">효과음 크기 </label><input type="range" id="soundVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+soundLevel+'"> <output id="soundValue">'+soundLevel+'%</output></p>'+
-    '<p>화면 방향 버튼이나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상대의 강한 기술은 방어로 막아. 새 야생 친구는 두 번째 기술로 체력을 최소 1 남길 수 있어. 절반 이하일 때 포획을 눌러 세 번 중 두 번 초록 칸에 맞춰 봐.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 모험 메뉴의 기술 수첩에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지도에서 내 위치와 주변을 살펴봐. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('tutorial','메뉴 안내 다시 보기')+' '+btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
+    '<p>화면 방향 버튼이나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상태이상과 강공은 결계로 막아. 약과 포획구는 햇살 상점에서 살 수 있어. 새 야생 친구는 두 번째 기술로 체력을 최소 1 남길 수 있어. 절반 이하일 때 포획을 눌러 세 번 중 두 번 초록 칸에 맞춰 봐. 희귀 도형몬의 단서는 모험 일지에서 확인해.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 모험 메뉴의 기술 수첩에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지도에서 내 위치와 주변을 살펴봐. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('tutorial','메뉴 안내 다시 보기')+' '+btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
   $('soundVolume').oninput=e=>setSoundLevel(e.target)
   $('soundVolume').onchange=()=>fx('select')
   $('musicVolume').oninput=e=>setMusicLevel(e.target)

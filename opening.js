@@ -45,6 +45,7 @@ function loadSlot(i){
   $('storyBox')?.remove()
   previousAdventure=null
   s=data
+  stock(s)
   goBack()
   build()
   enterWorld()

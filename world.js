@@ -86,9 +86,9 @@ function interact(v){
   }
   if(v.key==='chest'){
     if(s.loot.includes(v.z))return
-    s.loot.push(v.z);s.coins+=30;s.candy++;s.juice++
+    s.loot.push(v.z);s.coins+=30;s.items.nova++;s.items.juice++
     persist();build();fx('loot')
-    box('보물상자를 열었어!','<canvas id="prizeBox" width="21" height="16"></canvas><p>별사탕과 열매 주스 1개씩, 30코인을 얻었어.</p>'+primary('bag','가방 확인'))
+    box('보물상자를 열었어!','<canvas id="prizeBox" width="21" height="16"></canvas><p>별빛 포획구와 열매 주스 1개씩, 30코인을 얻었어.</p>'+primary('bag','가방 확인'))
     return PX.treasure(PX.pen($('prizeBox')),10,14)
   }
   if(v.key==='resident')return resident(v.z)
@@ -144,7 +144,7 @@ function showLocation(v){
 const guideSteps=[
   ['team','내 도형몬','선두로 정한 친구가 배틀에 먼저 나가. 얼굴을 누르면 성장 기록을 볼 수 있어.'],
   ['skills','기술 수첩','친구를 고르고 배운 기술을 눌러 봐. 배틀에서 쓸 첫 기술을 바꿀 수 있어.'],
-  ['bag','가방','열매 주스는 체력을 회복하고 별사탕은 경험치를 올려 줘.'],
+  ['bag','가방','약으로 체력과 상태이상을 회복해. 포획구는 야생 대결에서 써.'],
   ['atlas','탐험 지도','현재 위치와 주변을 살펴봐. 길을 따라 직접 걸어서 다음 마을로 가자!']
 ]
 function guideTip(){
@@ -216,7 +216,7 @@ function checkGrassEncounter(cell){
   }
   if(Math.random()>=grassEncounterRate)return false
   const unseen=pack.filter(id=>!own(id))
-  encounter(shuffled(unseen.length?unseen:pack)[0])
+  encounter(readyRare()??shuffled(unseen.length?unseen:pack)[0])
   return true
 }
 function encounter(id){
@@ -457,7 +457,7 @@ const acts={
     recruit(id);goBack();build();fx('cry',id)
     startGuide()
   },
-  claim(i){if(s.quests.includes(i))return;s.quests.push(i);s.coins+=30;s.candy++;persist();hud();fx('loot');quest()},
+  claim(i){if(s.quests.includes(i))return;s.quests.push(i);s.coins+=30;s.items.nova++;persist();hud();fx('loot');quest()},
   swap(id){
     if(!own(id)?.hp||s.lead===id)return
     s.lead=id;goBack();fx('swap');fx('cry',id,.16)
