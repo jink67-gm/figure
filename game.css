@@ -752,6 +752,14 @@ dialog p,.row,.choice.long{font-size:17px}
 #result .fold{max-width:510px;flex:none;margin:3px auto}
 #result .more{min-height:36px;padding:5px 10px}
 #result .moreBody{max-height:18vh;overflow:auto}
+.duelWide{width:100%;margin-top:10px}
+.duelForm{display:grid;gap:12px;text-align:center;margin:14px auto 4px}
+.duelForm input{font:inherit;font-size:18px;text-align:center;min-width:0;width:100%;padding:12px 2px;border:3px solid #233750;border-radius:9px;background:#f6fcff;color:#182c48;box-sizing:border-box}
+.duelCode{display:block;letter-spacing:.24em;color:#11548c;font-size:40px;padding:12px;background:#dff4ff;border-radius:10px}
+.duelNote{color:#a83322;text-align:center}
+.duelNote:empty{display:none}
+.duelForm .row{width:100%}
+
 
 
 

@@ -321,15 +321,15 @@ function attackMotion(src,target,a,r,heavy,hit,contact){
     pose(target,1,0)
   ],{duration:reduce?155:295,delay:contact})
 }
-function impact(player,heavy,hit,contact,ultimate=false){
+function impact(player,heavy,hit,contact,ultimate=false,ally=s.lead,rank){
   const el=$(player?'theirs':'mine').querySelector('canvas')
   const src=$(player?'mine':'theirs').querySelector('canvas')
   const a=src.getBoundingClientRect(),r=el.getBoundingClientRect()
   const x=r.left+r.width*.5,y=r.top+r.height*.5
-  const color=elements[typeOf(player?s.lead:battle.id)]
+  const color=elements[typeOf(player?ally:battle.id)]
   attackMotion(src,el,a,r,heavy,hit,contact)
-  if(heavy&&hit)solidShot(player?s.lead:battle.id,a,x,y,contact,stage(player?level(s.lead):battle.wild?1:battle.l))
-  if(heavy&&hit)signature(player?s.lead:battle.id,x,y,a.left+a.width/2-x,a.top+a.height/2-y,contact,ultimate)
+  if(heavy&&hit)solidShot(player?ally:battle.id,a,x,y,contact,rank??stage(player?level(ally):battle.wild?1:battle.l))
+  if(heavy&&hit)signature(player?ally:battle.id,x,y,a.left+a.width/2-x,a.top+a.height/2-y,contact,ultimate)
   if(reduce)return
   const mark=document.createElement('b')
   mark.className='hitNum'

@@ -185,7 +185,7 @@ function fieldMenu(){
     (guide?btn('skipGuide','안내 건너뛰기','skipGuide'):'')+
     '<div class="fieldMenu extras">'+btn('quest','모험 일지')+btn('record','배지 '+badges()+'/4')+
     btn('saveList','게임 저장')+btn('loadList','불러오기')+
-    btn('settings','설정 · 도움말')+btn('titleScreen','시작 화면')+'</div>')
+    btn('settings','설정 · 도움말')+btn('titleScreen','시작 화면')+'</div>'+btn('duel','우리 반 결투','btn primary duelWide'))
 }
 function openPanel(i){
   const [key,,help]=guideSteps[i]
