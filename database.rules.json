@@ -1,0 +1,27 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "classes": {
+      "$classId": {
+        "matches": {
+          "$matchId": {
+            "views": {
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid && $classId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && $matchId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && root.child('classes').child($classId).child('members').child($uid).child('until').isNumber() && root.child('classes').child($classId).child('members').child($uid).child('until').val() > now && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').isNumber() && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').val() > now && (root.child('classes').child($classId).child('matches').child($matchId).child('p1').val() === auth.uid || root.child('classes').child($classId).child('matches').child($matchId).child('p2').val() === auth.uid) && (root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'quiz' || root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'battle' || root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'finished')"
+              }
+            },
+            "inputs": {
+              "$uid": {
+                "$step": {
+                  ".write": "auth != null && auth.uid === $uid && $classId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && $matchId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && root.child('classes').child($classId).child('members').child($uid).child('until').isNumber() && root.child('classes').child($classId).child('members').child($uid).child('until').val() > now && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').isNumber() && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').val() > now && (root.child('classes').child($classId).child('matches').child($matchId).child('p1').val() === auth.uid || root.child('classes').child($classId).child('matches').child($matchId).child('p2').val() === auth.uid) && (root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'quiz' || root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'battle') && $step.matches(/^[a-zA-Z0-9_-]{16,64}$/) && root.child('classes').child($classId).child('matches').child($matchId).child('turns').child($uid).child('key').val() === $step && root.child('classes').child($classId).child('matches').child($matchId).child('turns').child($uid).child('deadline').isNumber() && root.child('classes').child($classId).child('matches').child($matchId).child('turns').child($uid).child('deadline').val() > now && !data.exists() && newData.exists()",
+                  ".validate": "newData.isNumber() && newData.getPriority() === null && (newData.val() === 0 || newData.val() === 1 || newData.val() === 2 || newData.val() === 3)"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
