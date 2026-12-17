@@ -10,7 +10,7 @@ const now=Date.now(),future=now+600000
 const encode=o=>Buffer.from(JSON.stringify(o)).toString('base64url')
 function jwt(uid){
   const t=Math.floor(now/1000)
-  return encode({alg:'none',typ:'JWT'})+'.'+encode({sub:uid,user_id:uid,iat:t,exp:t+3600,auth_time:t,aud:project,iss:'https://securetoken.google.com/'+project,firebase:{sign_in_provider:['teacher','fake'].includes(uid)?'password':'anonymous',identities:{}}})+'.'
+  return encode({alg:'none',typ:'JWT'})+'.'+encode({sub:uid,user_id:uid,iat:t,exp:t+3600,auth_time:t,aud:project,iss:'https://securetoken.google.com/'+project,firebase:{sign_in_provider:uid==='fake'?'password':'anonymous',identities:{}}})+'.'
 }
 let count=0
 async function check(expected,user,method,p,value){
@@ -30,7 +30,30 @@ async function main(){
   await setup('.settings/rules',JSON.parse(fs.readFileSync(__dirname+'/database.rules.json')))
   const meta={key:step,deadline:future}
   const room={p1:'alice',p2:'bob',expiresAt:future,state:'quiz',turns:{alice:meta,bob:meta},views:{alice:{hp:120},bob:{hp:120}},secret:{answer:3}}
-  await setup('setup',{teacherUid:'teacher',apiKey:'fake'})
+  const proof='a'.repeat(64),creds={proof,at:{'.sv':'timestamp'}}
+  await setup('setup',{teacherProof:proof,apiKey:'fake'})
+  await read('setup/teacherProof','teacher')
+  await deny('setup/teacherProof',proof,'teacher')
+  await read('rooms','teacher')
+  await deny('rooms',{test:true},'teacher')
+  await deny('staff/teacher',creds,'alice')
+  await deny('staff/teacher',{...creds,proof:'b'.repeat(64)},'teacher')
+  await deny('staff/teacher',{proof,at:future},'teacher')
+  await deny('staff/teacher',{...creds,extra:true},'teacher')
+  await deny('staff/fake',creds,'fake')
+  await check(200,'teacher','PUT','staff/teacher',creds)
+  await read('staff/teacher','teacher')
+  await read('staff/teacher','alice')
+  await deny('staff/teacher/at',{'.sv':'timestamp'},'teacher')
+  await deny('staff/teacher',null,'alice')
+  await read('rooms','teacher',200)
+  await setup('setup/teacherProof','b'.repeat(64))
+  await read('rooms','teacher')
+  await setup('setup/teacherProof',proof)
+  await setup('staff/teacher/at',now-7600000)
+  await read('rooms','teacher')
+  await check(200,'teacher','DELETE','staff/teacher')
+  await check(200,'teacher','PUT','staff/teacher',creds)
   await read('setup/apiKey',null,200)
   await read('setup')
   await deny('setup/teacherUid','alice')
@@ -85,6 +108,8 @@ async function main(){
   }
   await check(200,'alice','PUT',p,2)
   await setup(c,null)
+  await check(200,'teacher','DELETE','staff/teacher')
+  await read('rooms','teacher')
   console.log(count+' security checks passed')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

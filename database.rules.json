@@ -7,9 +7,24 @@
         ".read": true
       }
     },
+    "staff": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous' && (!newData.exists() || (!data.exists() && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && newData.child('proof').val() === root.child('setup/teacherProof').val() && newData.child('at').val() === now))",
+        ".validate": "newData.hasChildren(['proof','at']) && newData.getPriority() === null",
+        "proof": {
+          ".validate": "newData.isString() && newData.getPriority() === null"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.getPriority() === null"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "rooms": {
-      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && root.child('setup/teacherUid').val() === auth.uid",
-      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && root.child('setup/teacherUid').val() === auth.uid",
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && root.child('staff').child(auth.uid).child('proof').val() === root.child('setup/teacherProof').val() && root.child('staff').child(auth.uid).child('at').isNumber() && root.child('staff').child(auth.uid).child('at').val() + 7500000 > now",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && root.child('staff').child(auth.uid).child('proof').val() === root.child('setup/teacherProof').val() && root.child('staff').child(auth.uid).child('at').isNumber() && root.child('staff').child(auth.uid).child('at').val() + 7500000 > now",
       "$code": {
         "requests": {
           "$uid": {
