@@ -1,6 +1,6 @@
-'use strict'
-const {randomBytes,randomInt,createHash}=require('node:crypto')
-const key=()=>randomBytes(16).toString('hex')
+// Only the authenticated teacher can store the result of a turn.
+const key=()=>crypto.randomUUID().replaceAll('-','')
+const randomInt=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
 const clean=x=>JSON.parse(JSON.stringify(x))
 const sides=[4,3,5,6,3,4,5,6,0,0,4,4,4,0,5,4,0]
 const pointed=id=>[4,5,6,7,9,12,15].includes(id)
@@ -21,7 +21,7 @@ function deck(id){
 }
 function startPlayer({id,form},now){
   if(!Number.isInteger(id)||id<0||id>=sides.length||![0,1,2].includes(form))return null
-  return {id,form,hp:120,energy:0,step:0,guarded:false,move:null,seen:now}
+  return {id,form,hp:120,energy:0,step:0,guarded:false,move:null}
 }
 function powers(a,b){
   const mod=[1,2,1,.25][(type(b.id)-type(a.id)+4)%4]
@@ -82,57 +82,23 @@ function apply(r,uid,k,now){
   publish(r,now)
   return true
 }
-function gate(c,uid,q,config,now){
-  const {action,code}=q
-  const err=error=>({error})
-  c.members??={}
-  c.matches??={}
-  const m=c.members[uid]
-  if(!m){
-    if(typeof q.pass!=='string'||!/^[A-F0-9]{12}$/.test(q.pass))return err('처음에는 개인 초대 코드를 입력해 줘.')
-    const index=config.invites.indexOf(createHash('sha256').update(q.pass).digest('hex'))
-    if(index<0||Object.values(c.members).some(p=>p.index===index))return err('초대 코드를 확인해 줘.')
-    c.members[uid]={index,until:now+3600000}
-  }
-  const member=c.members[uid]
-  if(member.next>now)return err('잠시 뒤 다시 시도해 줘.')
-  for(const [id,r] of Object.entries(c.matches)){
-    if(r.expiresAt<=now){delete c.matches[id];continue}
-    if(!r.end&&Object.values(r.views).some(v=>v.deadline<=now)){r.end='timeout';publish(r,now)}
-  }
-  const current=c.matches[member.active]
-  if(action==='leave'){
-    if(current&&!current.end&&q.matchId===member.active){
-      current.end='leave'
-      publish(current,now)
-    }
-    return {left:true}
-  }
-  member.next=now+1500
-  member.until=now+3600000
-  const result=()=>({classId:config.classId,matchId:member.active})
-  if(current&&!current.end)return result()
-  const p=startPlayer(q,now)
-  if(!p)return err('도형몬을 다시 선택해 줘.')
-  p.uid=uid
-  const rooms=Object.entries(c.matches)
-  if(action==='create'){
-    if(rooms.length>=200)return err('교실이 가득 찼어.')
-    let number
-    do{number=String(randomInt(1000,10000))}while(rooms.some(([,r])=>r.code===number))
-    member.active=key()
-    c.matches[member.active]=publish({players:[p],p1:uid,code:number,round:1,changed:now,expiresAt:now+1800000},now)
-  }else if(action==='join'){
-    const pair=rooms.find(([,r])=>r.code===code&&!r.end&&!r.p2&&r.p1!==uid)
-    if(!pair)return err('빈자리가 없어. 방 번호를 확인해 줘.')
-    const [id,r]=pair
-    member.active=id
-    r.p2=uid
-    r.players.push(p)
-    r.players.forEach((a,i)=>a.quiz=deck(r.players[1-i].id))
-    r.changed=now
-    publish(r,now)
-  }else return err('요청을 확인해 줘.')
-  return result()
+
+export function pair(code,entries,now,until){
+  const players=entries.map(([uid,value])=>({...startPlayer({id:value%17,form:Math.floor(value/17)},now),uid}))
+  players.forEach((p,i)=>p.quiz=deck(players[1-i].id))
+  return publish({players,p1:players[0].uid,p2:players[1].uid,code,round:1,changed:now,expiresAt:Math.min(now+1800000,until)},now)
 }
-module.exports={gate,apply}
+export function due(r,now){
+  if(r.end)return false
+  return !!r.quit||Object.values(r.views).some(v=>v.deadline<=now)||
+    Object.entries(r.turns||{}).some(([u,t])=>r.inputs?.[u]?.[t.key]!=null)
+}
+export function judge(r,now){
+  if(!r||!due(r,now))return
+  if(r.quit||Object.values(r.views).some(v=>v.deadline<=now)){
+    r.end=r.quit?'leave':'timeout'
+    return publish(r,now)
+  }
+  for(const [uid,t] of Object.entries(r.turns||{}))apply(r,uid,t.key,now)
+  return r
+}

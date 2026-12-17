@@ -2,19 +2,43 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "classes": {
-      "$classId": {
+    "setup": {
+      "apiKey": {
+        ".read": true
+      }
+    },
+    "rooms": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && root.child('setup/teacherUid').val() === auth.uid",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && root.child('setup/teacherUid').val() === auth.uid",
+      "$code": {
+        "requests": {
+          "$uid": {
+            ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $code.matches(/^[1-9][0-9]{5}$/) && root.child('rooms').child($code).child('until').isNumber() && root.child('rooms').child($code).child('until').val() > now",
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $code.matches(/^[1-9][0-9]{5}$/) && root.child('rooms').child($code).child('until').isNumber() && root.child('rooms').child($code).child('until').val() > now && !root.child('rooms').child($code).child('seats').child($uid).exists() && (!data.exists() || !newData.exists())",
+            ".validate": "newData.isNumber() && newData.getPriority() === null && newData.val() >= 0 && newData.val() <= 50 && newData.val() % 1 === 0"
+          }
+        },
+        "seats": {
+          "$uid": {
+            ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $code.matches(/^[1-9][0-9]{5}$/) && root.child('rooms').child($code).child('until').isNumber() && root.child('rooms').child($code).child('until').val() > now"
+          }
+        },
         "matches": {
-          "$matchId": {
+          "$match": {
             "views": {
               "$uid": {
-                ".read": "auth != null && auth.uid === $uid && $classId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && $matchId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && root.child('classes').child($classId).child('members').child($uid).child('until').isNumber() && root.child('classes').child($classId).child('members').child($uid).child('until').val() > now && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').isNumber() && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').val() > now && (root.child('classes').child($classId).child('matches').child($matchId).child('p1').val() === auth.uid || root.child('classes').child($classId).child('matches').child($matchId).child('p2').val() === auth.uid) && (root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'quiz' || root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'battle' || root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'finished')"
+                ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $code.matches(/^[1-9][0-9]{5}$/) && root.child('rooms').child($code).child('until').isNumber() && root.child('rooms').child($code).child('until').val() > now && (root.child('rooms').child($code).child('matches').child($match).child('p1').val() === auth.uid || root.child('rooms').child($code).child('matches').child($match).child('p2').val() === auth.uid) && root.child('rooms').child($code).child('matches').child($match).child('expiresAt').isNumber() && root.child('rooms').child($code).child('matches').child($match).child('expiresAt').val() > now"
+              }
+            },
+            "quit": {
+              "$uid": {
+                ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $code.matches(/^[1-9][0-9]{5}$/) && root.child('rooms').child($code).child('until').isNumber() && root.child('rooms').child($code).child('until').val() > now && (root.child('rooms').child($code).child('matches').child($match).child('p1').val() === auth.uid || root.child('rooms').child($code).child('matches').child($match).child('p2').val() === auth.uid) && root.child('rooms').child($code).child('matches').child($match).child('expiresAt').isNumber() && root.child('rooms').child($code).child('matches').child($match).child('expiresAt').val() > now && root.child('rooms').child($code).child('seats').child($uid).val() === $match && (root.child('rooms').child($code).child('matches').child($match).child('state').val() === 'quiz' || root.child('rooms').child($code).child('matches').child($match).child('state').val() === 'battle') && !data.exists() && newData.val() === true && newData.getPriority() === null"
               }
             },
             "inputs": {
               "$uid": {
                 "$step": {
-                  ".write": "auth != null && auth.uid === $uid && $classId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && $matchId.matches(/^[a-zA-Z0-9_-]{16,64}$/) && root.child('classes').child($classId).child('members').child($uid).child('until').isNumber() && root.child('classes').child($classId).child('members').child($uid).child('until').val() > now && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').isNumber() && root.child('classes').child($classId).child('matches').child($matchId).child('expiresAt').val() > now && (root.child('classes').child($classId).child('matches').child($matchId).child('p1').val() === auth.uid || root.child('classes').child($classId).child('matches').child($matchId).child('p2').val() === auth.uid) && (root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'quiz' || root.child('classes').child($classId).child('matches').child($matchId).child('state').val() === 'battle') && $step.matches(/^[a-zA-Z0-9_-]{16,64}$/) && root.child('classes').child($classId).child('matches').child($matchId).child('turns').child($uid).child('key').val() === $step && root.child('classes').child($classId).child('matches').child($matchId).child('turns').child($uid).child('deadline').isNumber() && root.child('classes').child($classId).child('matches').child($matchId).child('turns').child($uid).child('deadline').val() > now && !data.exists() && newData.exists()",
+                  ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $code.matches(/^[1-9][0-9]{5}$/) && root.child('rooms').child($code).child('until').isNumber() && root.child('rooms').child($code).child('until').val() > now && (root.child('rooms').child($code).child('matches').child($match).child('p1').val() === auth.uid || root.child('rooms').child($code).child('matches').child($match).child('p2').val() === auth.uid) && root.child('rooms').child($code).child('matches').child($match).child('expiresAt').isNumber() && root.child('rooms').child($code).child('matches').child($match).child('expiresAt').val() > now && root.child('rooms').child($code).child('seats').child($uid).val() === $match && (root.child('rooms').child($code).child('matches').child($match).child('state').val() === 'quiz' || root.child('rooms').child($code).child('matches').child($match).child('state').val() === 'battle') && root.child('rooms').child($code).child('matches').child($match).child('turns').child($uid).child('key').val() === $step && root.child('rooms').child($code).child('matches').child($match).child('turns').child($uid).child('deadline').isNumber() && root.child('rooms').child($code).child('matches').child($match).child('turns').child($uid).child('deadline').val() > now && !data.exists() && newData.exists()",
                   ".validate": "newData.isNumber() && newData.getPriority() === null && (newData.val() === 0 || newData.val() === 1 || newData.val() === 2 || newData.val() === 3)"
                 }
               }

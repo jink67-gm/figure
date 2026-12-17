@@ -1,31 +1,27 @@
 // A separate tab carries only species and evolution stage into the classroom.
 ;(()=>{
   const local=document.body.hasAttribute('data-classroom')
+  if(!local&&location.protocol==='https:'&&location.search==='?teacher'){
+    import('./teacher.js').then(m=>m.start()).catch(()=>box('중계실','새로고침 후 다시 접속해 주세요.'))
+    return
+  }
   const cloud=!local&&location.protocol==='https:'&&location.search==='?online'
-  const roomKey=cloud?'cloudRoom':'room'
+  const roomKey=cloud?'sparkRoom':'room'
   const reset=()=>location.replace(location.pathname+(cloud?'?online':''))
   const levels=[1,5,10],name=p=>titleAt(p.id,levels[p.form])
   const card=p=>art(p.id,levels[p.form])+'<span>'+name(p)+' <small>'+shapes[p.id].solid+'</small></span>'
   const rules=()=>more('결투 규칙','둘 다 HP 120으로 시작해. 문제를 맞히면 기력 +1! 서로 기술을 고르면 동시에 공격해. 결계는 연속으로 쓸 수 없어. 30턴이 지나면 남은 HP로 승부를 가려. 모험 기록은 바뀌지 않아.')
   const note='<div id="duelNote" role="alert" class="duelNote"></div>'
   const warn=msg=>{if($('duelNote'))$('duelNote').textContent=msg}
-  const field=(id,label,hint)=>'<label for="'+id+'">'+label+'</label><input id="'+id+'" autocomplete="off" inputmode="'+(id==='roomCode'?'numeric':'url')+'" placeholder="'+hint+'" maxlength="'+(id==='roomCode'?4:32)+'" required>'
+  const field=(id,label,hint)=>'<label for="'+id+'">'+label+'</label><input id="'+id+'" autocomplete="off" inputmode="'+(id==='roomCode'?'numeric':'url')+'" placeholder="'+hint+'" maxlength="'+(id==='roomCode'?(cloud?6:4):32)+'" required>'
   if(!local&&!cloud){
-    acts.duel=()=>box('우리 반 결투','<p>함께 싸울 도형몬을 골라 줘.</p>'+partyOrder().map(id=>btn('duelist:'+id,card({id,form:stage(level(id))}),'row')).join('')+rules())
+    acts.teacher=()=>window.open(location.pathname+'?teacher','_blank','noopener,noreferrer')
+    acts.duel=()=>box('우리 반 결투','<p>함께 싸울 도형몬을 골라 줘.</p>'+partyOrder().map(id=>btn('duelist:'+id,card({id,form:stage(level(id))}),'row')).join('')+(location.protocol==='https:'?btn('teacher','선생님 중계실','btn duelWide'):'')+rules())
     acts.online=id=>window.open(location.pathname+'?online#duel='+id+','+stage(level(id)),'_blank','noopener,noreferrer')
     acts.duelist=id=>{
       const form=stage(level(id))
-      box('교실 접속',btn('duel',card({id,form}),'row')+(location.protocol==='https:'?primary('online:'+id,'온라인 결투'):'')+'<form class="duelForm" id="connect">'+field('ip','선생님 PC 주소','192.168.0.23')+note+'<button class="btn primary">교실로 이동</button></form>'+
-        more('선생님용 안내','같은 와이파이에서 Node.js가 설치된 PC로 start-classroom.cmd를 실행하세요. 화면에 표시된 주소를 알려 주세요. <a href="https://github.com/jink67-gm/figure/archive/refs/heads/main.zip">교실 서버 받기</a>'))
-      const launch=popup.querySelector('[data-act^="online:"]')
-      if(launch){
-        launch.disabled=true
-        launch.textContent='온라인 교실 확인 중…'
-        import('./online.js').then(m=>m.available()).catch(()=>false).then(ready=>{
-          launch.disabled=!ready
-          launch.textContent=ready?'온라인 결투':'온라인 교실 미연결'
-        })
-      }
+      box('교실 접속',btn('duel',card({id,form}),'row')+(location.protocol==='https:'?primary('online:'+id,'교실 참가'):'')+more('와이파이 결투','<form class="duelForm" id="connect">'+field('ip','선생님 PC 주소','192.168.0.23')+note+'<button class="btn primary">교실로 이동</button></form>'+
+        more('선생님용 안내','같은 와이파이에서 Node.js가 설치된 PC로 start-classroom.cmd를 실행하세요. 화면에 표시된 주소를 알려 주세요. <a href="https://github.com/jink67-gm/figure/archive/refs/heads/main.zip">교실 서버 받기</a>')))
       $('ip').value=localStorage.getItem('duelIP')||''
       $('connect').onsubmit=e=>{
         e.preventDefault()
@@ -71,13 +67,12 @@
   }
   function lobby(){
     panel('우리 반 결투',btn('rentList',card(player)+'변경','row')+
-      (cloud?'<div class="duelForm"><label for="classPass">개인 초대 코드 · 첫 참가만</label><input id="classPass" type="password" autocomplete="off" maxlength="12" placeholder="선생님이 준 12자리"></div>':'')+
-      '<div class="duelForm">'+primary('hostRoom','방 만들기')+'</div><form id="joinRoom" class="duelForm">'+
-      field('roomCode','친구 방 번호','숫자 4자리')+note+'<button class="btn">참가하기</button></form>'+rules())
+      (cloud?'':'<div class="duelForm">'+primary('hostRoom','방 만들기')+'</div>')+'<form id="joinRoom" class="duelForm">'+
+      field('roomCode',cloud?'선생님이 알려 준 교실 번호':'친구 방 번호',cloud?'숫자 6자리':'숫자 4자리')+note+'<button class="btn">참가하기</button></form>'+rules())
     $('joinRoom').onsubmit=e=>{
       e.preventDefault()
       const code=$('roomCode').value
-      if(!/^\d{4}$/.test(code))return warn('숫자 4자리를 입력해 줘.')
+      if(!(cloud?/^[1-9]\d{5}$/:/^\d{4}$/).test(code))return warn('번호를 확인해 줘.')
       request('join',{...player,code})
     }
   }
@@ -116,7 +111,7 @@
         if(data.session)session=data.session
         if(data.pending){$('question').textContent='선택 전송 완료…';return}
         if(!data.me&&!data.error&&!data.end){
-          panel('교실 연결 중',note+btn('cancelRoom','방 나가기'))
+          if(!$('studentTicket'))panel('교실 '+session.code,'<p>선생님께 참가 번호를 알려 줘.</p><strong id="studentTicket" class="duelCode">'+data.ticket+'</strong><p>경기 배정 대기 중…</p>'+note+btn('cancelRoom','방 나가기'))
           return
         }
       }else{
@@ -133,7 +128,7 @@
     }catch(e){
       console.error(e)
       previous=''
-      if(!session)warn(cloud?'온라인 교실에 연결할 수 없어. 선생님께 서버 개설과 익명 로그인을 확인해 달라고 해 줘.':'교실 연결을 확인해 줘.')
+      if(!session)warn(cloud?'온라인 교실에 연결할 수 없어. 선생님께 교실 설정을 확인해 달라고 해 줘.':'교실 연결을 확인해 줘.')
       else if(!battle)panel('다시 연결 중…',btn('cancelRoom','방 나가기'))
       else $('question').textContent='다시 연결 중…'
     }finally{
