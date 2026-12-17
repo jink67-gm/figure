@@ -33,14 +33,14 @@ async function deviceKey(create){
   })
 }
 async function proofFor(pin,create=false){
-  if(!/^[0-9]{6}$/.test(pin))throw Error('pin')
+  if(!/^(?:[0-9]{4}|[0-9]{6})$/.test(pin))throw Error('pin')
   const key=await deviceKey(create)
   if(!key)throw Error('device')
   const salt=new TextEncoder().encode('figure:teacher:v1:'+pin)
   const bytes=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},key,256)
   return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
 }
-const pinInput=id=>'<input type="password" id="'+id+'" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" autocomplete="off" placeholder="숫자 6자리" required>'
+const pinInput=id=>'<input type="password" id="'+id+'" inputmode="numeric" minlength="4" maxlength="6" pattern="[0-9]{4}([0-9]{2})?" autocomplete="off" placeholder="숫자 4자리 또는 6자리" title="숫자 4자리 또는 6자리를 입력하세요" required>'
 let session
 async function logout(){
   if(session){
