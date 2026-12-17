@@ -1,0 +1,20 @@
+# Local Firebase settings, credentials and student access codes
+**/*.local.*
+.env
+.env.*
+*.env
+.firebaserc
+.firebase/
+.runtimeconfig.json
+*serviceAccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
+*credentials*.json
+*.pem
+*.p12
+*.key
+*.log
+firebase-export*/
+node_modules/
+*.zip
+.DS_Store
