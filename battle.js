@@ -112,9 +112,9 @@ function report(title,desc,label,fn){
   const b=battle
   b.busy=true
   $('result').hidden=false
-  $('result').innerHTML='<strong>'+title+'</strong><p>'+desc+'</p><div class="buttons">'+primary('next',label+' ▶')+'</div>'
+  $('result').innerHTML='<strong>'+title+'</strong>'+(b.live?'<p>'+desc+'</p>':more('해설','<p>'+desc+'</p>'))+'<div class="buttons">'+primary('next',label+' ▶')+'</div>'
   acts.next=()=>{if(battle===b&&b.busy&&!b.capturing){b.busy=false;fn()}}
-  $('result').querySelector('button').focus({preventScroll:true})
+  $('result').querySelector('[data-act="next"]').focus({preventScroll:true})
 }
 const strikes=['모서리 돌진','꼭짓점 찌르기','구르기','나선 회전']
 const elements=['#26c379','#fc643d','#209de3','#ad68db']
@@ -570,7 +570,12 @@ captureButton.id='catchNow';captureButton.hidden=true;captureButton.textContent=
 captureButton.onclick=()=>acts.catch()
 $('switch').before(captureButton)
 $('hint').onclick=()=>{
-  if(battle.live)return box('도형 상성표','<p>도형 기술과 특수기에 적용되는 게임 규칙이야.</p><div class="stats">'+types.map((t,i)=>t+' ▶ '+types[(i+1)%4]).join('<br>')+'</div><p>같은 레벨에서 유리하면 2배, 불리하면 0.25배야. 모든 공격에 적용돼. 상성 무시 필살기는 예외야. 불리한 쪽이 한 레벨 높을 때마다 0.06배씩 회복하고 상대 배율은 0.1씩 내려가. 최대 4레벨까지야.</p><p>첫 칸 전용 기술은 3턴 동안 상태이상을 걸어. 이미 걸렸다면 덮어쓰지 않아. 결계나 약으로 상대의 상태 공격을 막아 봐.</p><p>'+Object.values(conditions).map(([name,desc])=>name+' · '+desc).join('<br>')+'</p><p>상태이상은 대결이 끝나도 남아. 약이나 회복소에서 치료해. 상태이상에 걸린 상대는 잡기 쉬워.</p><p>기력 4개로 특수기를 쓸 수 있어. 결계는 한 턴 동안 공격을 막고 기력 2개를 채워. 두 턴 연속으로는 쓸 수 없어.</p><p>상대 방벽은 첫 칸으로 뚫어. 강공을 결계로 막으면 다음 턴 공격이 1.5배야. 새 야생 친구에게 두 번째 기술을 쓰면 체력을 최소 1 남겨. 포획에 실패하면 상대가 반격해.</p>'+primary('close','계속하기'))
+  if(battle.live)return box('도형 상성표',
+    '<div class="stats">'+types.map((t,i)=>t+' ▶ '+types[(i+1)%4]).join('<br>')+'</div><p>같은 레벨 · 유리 ×2　불리 ×0.25</p>'+
+    more('레벨과 상성','<p>불리한 쪽이 한 레벨 높을 때마다 피해 배율이 0.06씩 오르고 상대 배율은 0.1씩 내려가. 최대 4레벨까지 적용돼. 상성 무시 필살기는 예외야.</p>')+
+    more('상태이상','<p>'+Object.values(conditions).map(([name,desc])=>name+' · '+desc).join('<br>')+'</p><p>첫 칸 전용 기술은 3턴 동안 상태이상을 걸어. 중복되지 않고 대결이 끝나도 남아. 약이나 회복소에서 치료해.</p>')+
+    more('공격과 방어','<p>기력 4로 필살기를 써. 결계는 공격을 막고 기력 2를 채워. 두 턴 연속으로 쓸 수 없어.</p><p>상대 방벽은 첫 칸으로 뚫어. 강공을 결계로 막으면 다음 공격이 1.5배야. 상태 공격은 약으로도 막을 수 있어.</p>')+
+    more('포획','<p>두 번째 기술은 새 야생 친구의 HP를 최소 1 남겨. 상태이상에 걸린 상대는 잡기 쉬워. 실패하면 반격을 받아.</p>')+primary('close','계속하기'))
   box('도형 힌트','<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려 봐. 초록색 면이 밑면이야.</p><p>'+battle.q.hint+'</p>'+primary('close','대결로 돌아가기'))
   model($('model'),shapes[battle.id],null,null,stage(battle.wild?1:battle.l))
 }
@@ -658,7 +663,9 @@ acts.rareLog=()=>{
     const task=own(id)?'함께하는 중':!s.won.includes(i)?gyms[i].badge+' 배지 얻기':!s.seals?.includes(i+1)?'보석 문 퍼즐 돌파':s.tracks[i]>=2?'풀숲에서 조우 가능!':'흔적 '+s.tracks[i]+'/2'
     return '<div class="row guardianRow">'+art(id)+'<span>★ '+names[id]+'<small>'+place+' · '+skills[id]+'</small></span><em>'+task+'</em></div>'
   }).join('')
-  box('희귀 도형몬 추적',rows+'<p>지역 배지와 탐험 보석을 모으고 그 지역 풀숲에서 세 문제를 모두 맞힌 뒤 두 번 승리해 봐. 포획도 승리로 인정돼. 연결 도로는 제외야.</p><p>흔적이 모이면 다음 야생 대결에 수호자가 나타나. HP를 25%까지 낮추고 4번 중 3번을 맞혀야 해. 놓쳐도 흔적 하나는 남아.</p><p class="note">수호자는 최대 HP +16, 공격력 +15%와 고유 면역이 있어. 별빛 포획구를 챙겨 가자!</p>'+primary('close','확인'))
+  box('희귀 도형몬 추적',rows+
+    more('흔적 모으기','<p>지역 배지와 탐험 보석을 얻고 해당 지역 풀숲에서 퀴즈 만점으로 두 번 이겨 봐. 포획도 승리로 인정돼. 연결 도로는 제외야.</p>')+
+    more('수호자 포획','<p>흔적 두 개를 모으면 다음 야생 대결에 나타나. HP를 25% 이하로 낮추고 4번 중 3번을 맞혀 봐. 놓쳐도 흔적 하나는 남아.</p><p>최대 HP +16 · 공격력 +15% · 고유 면역</p>')+primary('close','확인'))
 }
 function rareEntrance(b){
   fx('champion')

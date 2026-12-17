@@ -449,7 +449,7 @@ const acts={
   stamps:trainerLog,track:findTrainer,accept:acceptJob,complete:completeJob,visit:findResident,safe:()=>openSafe(),keyhole,fish:fishing,pull,book:skillBook,equip,
   close:goBack,team,inspect,record,quest,atlas,bag:()=>bag(),recover,shop:()=>bag(true),buy,use,
   pick(id){
-    box('첫 친구로 '+names[id]+' 어때?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'<br><em>'+bonuses[id]+'<br>'+matchup(id)+'</em><br>전용 기술 · '+lessons[id][0]+'<br>레벨 5와 10에 진화해.</p>'+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
+    box('첫 친구로 '+names[id]+' 어때?',art(id,1,'award')+'<p>'+shapes[id].solid+' · 특기 '+skills[id]+'</p>'+more('특기와 성장','<p>'+bonuses[id]+'<br>'+matchup(id)+'<br>전용 기술 · '+lessons[id][0]+'<br>레벨 5와 10에 진화해.</p>')+btn('close','다시 고르기')+' '+primary('choose:'+id,'모험 시작'))
   },
   choose(id){
     if(s.lead!==null)return

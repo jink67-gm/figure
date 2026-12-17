@@ -129,8 +129,8 @@ function trailList(){
 }
 function trailMenu(){
   const [,skill,hint]=routesByZone[s.zone]
-  box(map.label,'<canvas id="trailPlan" style="width:min(100%,32vh);image-rendering:pixelated"></canvas><p><em>'+skill+'</em> · '+hint+'</p><p>◆ 위쪽 보석까지 가자!<br>화면 방향 버튼이나 방향키로 이동해.</p>'+
-    primary('close','탐험 계속')+' '+(s.trail.undo.length?btn('undoPush','밀기 취소')+' ':'')+btn('retryTrail','이 구간 처음부터')+(map.at(s.x,s.y).ch==='S'?' '+btn('leaveTrail','입구로 나가기'):'<p>출발 칸에서 밖으로 나갈 수 있어.</p>'))
+  box(map.label,'<canvas id="trailPlan" style="width:min(100%,32vh);image-rendering:pixelated"></canvas><p><em>'+skill+'</em> · 위쪽 보석까지 가자!</p>'+more('공략 힌트','<p>'+hint+'</p><p>화면 방향 버튼이나 방향키로 이동해. 출발 칸에서 밖으로 나갈 수 있어.</p>')+
+    primary('close','탐험 계속')+' '+(s.trail.undo.length?btn('undoPush','밀기 취소')+' ':'')+btn('retryTrail','이 구간 처음부터')+(map.at(s.x,s.y).ch==='S'?' '+btn('leaveTrail','입구로 나가기'):''))
   const c=$('trailPlan')
   c.width=(map.W-30)*16;c.height=(map.H-30)*16
   const p=PX.pen(c)

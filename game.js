@@ -107,6 +107,24 @@ const coin='<i class="coin"></i>'
 const medal=i=>'<b class="medal" style="--metal:'+gyms[i].color+'">'+gyms[i].symbol+'</b>'
 const btn=(key,label,cls='btn')=>'<button class="'+cls+'" data-act="'+key+'">'+label+'</button>'
 const primary=(key,label)=>btn(key,label,'btn primary')
+let helpNumber=0
+function more(label,html){
+  const id='help'+(++helpNumber)
+  return '<div class="fold"><button type="button" class="more" aria-controls="'+id+'" aria-expanded="false">'+label+' <span>자세히</span></button><div class="moreBody" id="'+id+'" hidden>'+html+'</div></div>'
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button.more')
+  if(!button)return
+  const body=$(button.getAttribute('aria-controls'))
+  body.hidden=!body.hidden
+  button.setAttribute('aria-expanded',String(!body.hidden))
+  button.querySelector('span').textContent=body.hidden?'자세히':'접기'
+  if(!body.hidden){
+    const host=button.closest('dialog,#result')
+    if(host&&body.getBoundingClientRect().bottom>host.getBoundingClientRect().bottom)
+      host.scrollTop+=button.getBoundingClientRect().top-host.getBoundingClientRect().top-14
+  }
+})
 const goBack=()=>popup.close()
 function box(name,html){modal(name,html);paint(popup);popup.focus({preventScroll:true})}
 const bar=(val,max)=>'<span class="meter"><span style="width:'+Math.max(0,val/max*100)+'%;background:'+(val/max>.45?'#41ce82':val/max>.2?'#ffb331':'#ff5f54')+'"></span></span>'
@@ -228,8 +246,10 @@ const fieldNotes=[
 function inspect(id){
   const m=shapes[id],l=level(id),st=stage(l)
   box(nick(id)+' · Lv.'+l,'<div class="lineage">'+[1,5,10].map((v,i)=>'<div class="'+(i>st?'locked':'')+'">'+art(id,v)+'<small>'+(i>st?'Lv.'+v+' 진화':titleAt(id,v))+'</small></div>').join('')+'</div>'+
-    '<p class="note">'+fieldNotes[id]+'</p><p>HP '+own(id).hp+'/'+maxHP(id)+'　'+xpLabel(id)+'<br>첫 기술 · '+lesson(id,equipped(id)).name+'<br>필살기 · '+skills[id]+' ('+bonuses[id]+')<br>'+matchup(id)+' (약점 · '+types[(typeOf(id)+3)%4]+')</p><div class="stats">'+m.solid+' · 밑면은 '+m.base+'<br>'+m.facts+'</div>'+
-    primary('book:'+id,'기술 보기 · 장착')+'<canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p class="note">모형을 돌려서 초록색 밑면을 찾아봐.</p>'+
+    '<p>HP '+own(id).hp+'/'+maxHP(id)+'　'+xpLabel(id)+'</p><div class="stats">'+m.solid+' · '+types[(typeOf(id)+1)%4]+'에 강함'+'</div>'+
+    primary('book:'+id,'기술 보기 · 장착')+
+    more('도형 관찰','<p>'+fieldNotes[id]+'</p><canvas id="model" tabindex="0" width="680" height="460" aria-label="드래그 또는 방향키로 회전"></canvas><p>밑면은 '+m.base+' · '+m.facts+'</p>')+
+    more('전투 정보','<p>첫 기술 · '+lesson(id,equipped(id)).name+'<br>필살기 · '+skills[id]+' ('+bonuses[id]+')<br>약점 · '+types[(typeOf(id)+3)%4]+'</p>')+
     btn('team','목록')+' '+(s.lead!==id&&own(id).hp?primary('swap:'+id,'선두로 선택'):btn('bag','가방')))
   model($('model'),m,null,null,st)
 }
@@ -315,7 +335,7 @@ function bag(shop=false){
   }).join('')
   box(shop?'햇살 상점':'가방',(fight?'<p>'+nick(s.lead)+'　HP '+own(s.lead).hp+'/'+maxHP(s.lead)+' '+statusTag(own(s.lead))+'</p><p class="note">약을 쓰면 한 턴이 지나고 상대가 공격해.</p>':
     '<div class="balance">'+coin+' '+s.coins+' 코인</div>')+(rows||'<p>약이 없어. 햇살 상점에서 사자!</p>')+
-    (shop?btn('bag','가방 보기'):fight?btn('close','배틀로'):'<p class="note">포획구는 배틀 중 포획 버튼으로 써. 약은 기절한 친구에게도 쓸 수 있어.</p>'))
+    (shop?btn('bag','가방 보기'):fight?btn('close','배틀로'):more('도구 사용법','<p>배틀에서 포획을 누르면 포획구를 고를 수 있어. 기절한 친구에게도 약을 쓸 수 있어.</p>')))
 }
 function chooseItem(i){
   const item=supplies[i]
@@ -355,14 +375,17 @@ function record(){
 }
 function quest(){
   let list=[[dexIds().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[dexIds().length===shapes.length,'도감 완성하기']]
-  box('모험 일지',btn('rareLog','★ 희귀 도형몬 추적')+face(9)+'<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 누르면 위치를 알려 줄게.</p>'+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+'<p class="note">솔 박사의 임무마다 별빛 포획구 1개와 30코인을 받을 수 있어.</p>'+primary('atlas','탐험 지도'))
+  box('모험 일지',btn('rareLog','★ 희귀 도형몬 추적')+more('일지 보는 법','<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 눌러 위치를 확인해 봐.</p><p>솔 박사 임무 보상 · 별빛 포획구 1개와 30코인</p>')+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+primary('atlas','탐험 지도'))
 }
 function settings(){
   const records=s.lead===null?btn('titleScreen','시작 화면'):''
   box('게임 설정',records+'<p style="color:#187658">♪ '+tunes[currentTheme()].title+'</p>'+btn('music','배경 음악 '+(music?'켜짐':'꺼짐'))+' '+btn('sound','효과음 '+(sound?'켜짐':'꺼짐'))+
     '<p><label for="musicVolume">음악 크기 </label><input type="range" id="musicVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+musicLevel+'"> <output id="musicValue">'+musicLevel+'%</output></p>'+
     '<p><label for="soundVolume">효과음 크기 </label><input type="range" id="soundVolume" min="0" max="100" step="5" style="accent-color:#199573;vertical-align:middle;width:38%" value="'+soundLevel+'"> <output id="soundValue">'+soundLevel+'%</output></p>'+
-    '<p>화면 방향 버튼이나 방향키로 걸어 봐. 풀숲에서는 도형몬이 나타나! 문이나 사람 앞에서 스페이스바를 눌러 봐.</p><p>대결 전 세 문제를 풀면 정답마다 기력이 1씩 쌓여. 기력 4로 특수기를 써 봐! 상태이상과 강공은 결계로 막아. 약과 포획구는 햇살 상점에서 살 수 있어. 새 야생 친구는 두 번째 기술로 체력을 최소 1 남길 수 있어. 절반 이하일 때 포획을 눌러 세 번 중 두 번 초록 칸에 맞춰 봐. 희귀 도형몬의 단서는 모험 일지에서 확인해.</p><p>레벨 3·5·8·10에 기술을 배우고 레벨 5와 10에 진화해. 모험 메뉴의 기술 수첩에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p><p class="note">지도에서 내 위치와 주변을 살펴봐. 모험은 이 브라우저에 자동 저장돼. 대결 중 새로고침하면 대결 직전으로 돌아가.</p>'+btn('credits','제작 정보')+' '+(s.lead!==null?btn('tutorial','메뉴 안내 다시 보기')+' '+btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
+    more('이동과 저장','<p>방향키로 걷고 문이나 사람 앞에서 스페이스바를 눌러 봐. 풀숲에서는 야생 도형몬을 만날 수 있어.</p><p>이 브라우저에 자동 저장돼. 배틀 중 새로고침하면 대결 직전으로 돌아가.</p>')+
+    more('배틀과 포획','<p>퀴즈 정답마다 기력 +1. 기력 4로 필살기를 써 봐. 강공은 결계로 막아.</p><p>두 번째 기술은 새 야생 친구의 HP를 1 이상 남겨. HP가 절반 이하면 포획구로 세 번 중 두 번을 맞혀 봐. 희귀 도형몬은 모험 일지에서 확인해.</p>')+
+    more('성장과 기술','<p>레벨 3·5·8·10에 기술을 배우고 5와 10에 진화해. 기술 수첩에서 기술을 바꿀 수 있어. 이긴 트레이너와는 다시 싸울 수 없어.</p>')+
+    btn('credits','제작 정보')+' '+(s.lead!==null?btn('tutorial','메뉴 안내 다시 보기')+' '+btn('reset','새 게임'):'')+' '+primary('close','계속하기'))
   $('soundVolume').oninput=e=>setSoundLevel(e.target)
   $('soundVolume').onchange=()=>fx('select')
   $('musicVolume').oninput=e=>setMusicLevel(e.target)

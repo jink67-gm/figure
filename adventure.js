@@ -60,7 +60,7 @@ function skillBook(id){
   }).join('')
   box(nick(id)+'의 기술',art(id,level(id),'bookMon')+
     '<div class="stats">첫 기술 효과 · '+conditions[ailments[id]][0]+' 3턴<br>전용 필살기 · '+skills[id]+'<br>기력 4 · '+bonuses[id]+'</div>'+
-    '<p class="note">첫 칸에 쓸 기술을 골라 봐. 기술은 한 번 사용하면 두 턴 동안 몸통박치기로 바뀌어.</p>'+
+    more('기술 사용법','<p>첫 칸에 쓸 기술을 골라 봐. 사용 후 두 턴 동안은 몸통박치기로 바뀌어.</p>')+
     lines+(battle?'':btn('inspect:'+id,'성장 기록')+' ')+primary('close',battle?'배틀로':'닫기'))
 }
 function equip(value){

@@ -741,6 +741,18 @@ dialog p,.row,.choice.long{font-size:17px}
 #popup .guardianRow canvas{width:48px}
 #popup .guardianRow span{flex:1}
 #popup .guardianRow em{font-size:13px;max-width:36%;white-space:normal}
+.fold{margin:9px auto;width:100%;text-align:left}
+.fold .more{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f3ecd5;color:var(--ink);font-size:16px;border:2px solid #c2b293;padding:9px 12px;min-height:43px}
+.more span{font-size:14px;color:#07644e}
+.more span:after{content:' ＋'}
+.more[aria-expanded=true] span:after{content:' －'}
+.more[aria-expanded=true],.more:hover{border-color:#257a66;background:#ddf3df}
+.moreBody{padding:5px 12px;background:#fffaea;border-left:3px solid #257a66}
+#popup .moreBody p,#result .moreBody p{font-size:16px;line-height:1.55;text-wrap:pretty;word-break:keep-all;margin:7px 0}
+#result .fold{max-width:510px;flex:none;margin:3px auto}
+#result .more{min-height:36px;padding:5px 10px}
+#result .moreBody{max-height:18vh;overflow:auto}
+
 
 
 
