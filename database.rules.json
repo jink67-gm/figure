@@ -10,7 +10,7 @@
     "staff": {
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous' && (!newData.exists() || (!data.exists() && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && newData.child('proof').val() === root.child('setup/teacherProof').val() && newData.child('at').val() === now))",
-        ".validate": "newData.hasChildren(['proof','at']) && newData.getPriority() === null",
+        ".validate": "newData.hasChildren(['proof','at','code']) && newData.getPriority() === null",
         "proof": {
           ".validate": "newData.isString() && newData.getPriority() === null"
         },
@@ -19,13 +19,16 @@
         },
         "$other": {
           ".validate": false
+        },
+        "code": {
+          ".validate": "newData.isString() && newData.val().matches(/^[1-9][0-9]{5}$/) && newData.getPriority() === null"
         }
       }
     },
     "rooms": {
-      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && root.child('staff').child(auth.uid).child('proof').val() === root.child('setup/teacherProof').val() && root.child('staff').child(auth.uid).child('at').isNumber() && root.child('staff').child(auth.uid).child('at').val() + 7500000 > now",
-      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && root.child('staff').child(auth.uid).child('proof').val() === root.child('setup/teacherProof').val() && root.child('staff').child(auth.uid).child('at').isNumber() && root.child('staff').child(auth.uid).child('at').val() + 7500000 > now",
       "$code": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && root.child('staff').child(auth.uid).child('proof').val() === root.child('setup/teacherProof').val() && root.child('staff').child(auth.uid).child('at').isNumber() && root.child('staff').child(auth.uid).child('at').val() + 7500000 > now && root.child('staff').child(auth.uid).child('code').val() === $code && (!data.exists() || data.child('owner').val() === auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('setup/teacherProof').isString() && root.child('setup/teacherProof').val().matches(/^[0-9a-f]{64}$/) && root.child('staff').child(auth.uid).child('proof').val() === root.child('setup/teacherProof').val() && root.child('staff').child(auth.uid).child('at').isNumber() && root.child('staff').child(auth.uid).child('at').val() + 7500000 > now && root.child('staff').child(auth.uid).child('code').val() === $code && (!data.exists() || data.child('owner').val() === auth.uid) && (!newData.exists() || (newData.child('owner').val() === auth.uid && newData.child('until').isNumber() && newData.child('until').val() <= now + 7230000 && (!data.exists() || data.child('until').val() <= now || newData.child('until').val() === data.child('until').val())))",
         "requests": {
           "$uid": {
             ".read": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && $code.matches(/^[1-9][0-9]{5}$/) && root.child('rooms').child($code).child('until').isNumber() && root.child('rooms').child($code).child('until').val() > now",

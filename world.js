@@ -105,9 +105,9 @@ function atlas(){
   const z=s.pass||s.zone
   const tips=['↑ 새싹 초원　← 달빛 호수　→ 노을 산길','↑ 수정 봉우리　↓ 별빛 마을','← 별빛 마을','→ 별빛 마을　↓ 나루의 부두','↓ 새싹 초원']
   const hint=map.pass?'↑ '+passGoal(z)+'　↓ '+areas[s.zone]:map.room?'↓ 출구':tips[z]
-  box(here,'<canvas id="areaPlan" aria-label="현재 위치와 주변 지도"></canvas>'+
+  box(here,(s.warp?primary('regionMap','✦ 별문 이동'):'')+'<canvas id="areaPlan" aria-label="현재 위치와 주변 지도"></canvas>'+
     '<div class="legend"><span>● 내 위치</span><span>◆ 주요 장소</span></div>'+
-    '<p>'+hint+'</p>'+btn('regionMap','전체 지도'))
+    '<p>'+hint+'</p>'+(s.warp?'':btn('regionMap','전체 지도')))
   const c=$('areaPlan')
   const [cx,cy]=hubs[s.zone]
   const origin=(center,position)=>Math.max(0,Math.min(position-3,Math.max(center-14,position-26)))
@@ -130,11 +130,33 @@ function atlas(){
   p.dot(x,y,6,6,'white')
   p.dot(x,y,4,4,'#ff4336')
 }
+function warpMission(){
+  if(s.warp)return '✦ 별문 이동 · 개통한 목적지를 눌러 봐!'
+  if(badges()<2)return '별문 이동 · 배지 2개부터 도전'
+  return '별문 이동 · '+['별빛 마을 가온의 편지 받기','달빛 호수 나루에게 편지 전하기','달빛 호수 나루의 별문 시험'][s.jobs[0]]
+}
+function warpTo(i){
+  if(i===5&&s.warp&&!battle&&!s.trail&&s.lead!==null&&hasPass(5)&&badges()===4){
+    s.pass=null;s.returning=false;goBack()
+    return enterRoom(outdoors.spots.find(v=>v.key==='star'),true)
+  }
+  if(!s.warp||battle||s.trail||s.lead===null||!Number.isInteger(i)||!hubs[i]||!hasPass(i))return
+  const [x,y]=hubs[i]
+  if(!outdoors.at(x+1,y)?.walk||outdoors.at(x+1,y).z!==i)return
+  goBack();s.zone=i;s.x=x+1;s.y=y;s.pass=null;s.returning=false;s.room=null
+  changeMap();fx('open');toast('✦ '+areas[i]+' 도착!')
+}
 function regionMap(){
-  const nodes=areas.map((name,i)=>'<div class="region '+(i===s.zone&&!map.pass?'here':'')+'">'+name+'<small>'+(i?hasPass(i)?'개통':knowsMove(i)?'도전 가능':'잠김':'출발지')+'</small></div>')
+  const nodes=areas.map((name,i)=>{
+    const here=i===s.zone&&!map.pass&&!s.room
+    const ready=s.warp&&hasPass(i)&&!here&&!s.trail
+    const label=name+'<small>'+(here?'현재 위치':ready?'✦ 이동':hasPass(i)?'방문 완료':knowsMove(i)?'도전 가능':'잠김')+'</small>'
+    return ready?btn('warpTo:'+i,label,'region primary'):'<div class="region '+(here?'here':'')+'">'+label+'</div>'
+  })
   const n=map.pass||[1,2,3,4,5].find(i=>!hasPass(i))
   const clue=n?'<p>'+passDirections[n]+' → '+passGoal(n)+'<br>'+passHint(n)+'</p>':''
-  box('전체 지도','<div class="regions">'+nodes.join('')+'</div>'+clue+btn('atlas','내 위치')+' '+btn('secretMap','비밀 탐험로'))
+  const league=s.warp&&hasPass(5)&&badges()===4&&s.room!=='star'?primary('warpTo:5','✦ 별빛 리그'):''
+  box('전체 지도','<div class="regions">'+nodes.join('')+'</div>'+league+'<p>'+warpMission()+'</p>'+clue+btn('atlas','내 위치')+' '+btn('secretMap','비밀 탐험로'))
 }
 function showLocation(v){
   const dx=v.x-s.x,dy=v.y-s.y
@@ -442,7 +464,7 @@ const acts={
   ...openingActions,fieldMenu,panel:openPanel,skills:skillsMenu,tutorial:startGuide,skipGuide:endGuide,
   manageTeam,moveUp:id=>moveFriend(id,-1),moveDown:id=>moveFriend(id,1),
   askRelease:id=>releaseFriend(id),release:id=>releaseFriend(id,true),
-  waterGate:sluiceIntro,gatePlay:startSluice,gateTurn:turnSluice,gateUse:trySluice,
+  warpTo,warpTrial,warpAnswer,waterGate:sluiceIntro,gatePlay:startSluice,gateTurn:turnSluice,gateUse:trySluice,
   settings,chooseItem,dex,regionMap,secretMap:()=>box('보석 수첩',trailList()),roadInfo:passInfo,solvePass,
   retryTrail:()=>openTrail(s.zone,s.trail.floor),
   leaveTrail(){if(map.trail&&map.at(s.x,s.y).ch==='S')leaveTrail()},chop,undoPush,

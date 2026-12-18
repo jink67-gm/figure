@@ -375,7 +375,7 @@ function record(){
 }
 function quest(){
   let list=[[dexIds().length>=3,'도형몬 3종 모으기'],[s.wins>=5,'대결에서 5번 이기기'],[ids().some(id=>stage(level(id))>0),'첫 진화 달성하기'],[s.loot.length>=4,'보물상자 4개 열기'],[dexIds().length===shapes.length,'도감 완성하기']]
-  box('모험 일지',btn('rareLog','★ 희귀 도형몬 추적')+more('일지 보는 법','<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 눌러 위치를 확인해 봐.</p><p>솔 박사 임무 보상 · 별빛 포획구 1개와 30코인</p>')+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+primary('atlas','탐험 지도'))
+  box('모험 일지','<p>'+warpMission()+'</p>'+btn('rareLog','★ 희귀 도형몬 추적')+more('일지 보는 법','<p>파란 물음표는 의뢰, 빨간 느낌표는 대결이야. 이름을 눌러 위치를 확인해 봐.</p><p>솔 박사 임무 보상 · 별빛 포획구 1개와 30코인</p>')+villageLog()+'<p>솔 박사의 임무</p>'+list.map(([ok,name],i)=>btn(ok&&!s.quests.includes(i)?'claim:'+i:'atlas','<span>'+name+'</span><em>'+(s.quests.includes(i)?'완료':ok?'보상 받기':'지도')+'</em>','row')).join('')+primary('atlas','탐험 지도'))
 }
 function settings(){
   const records=s.lead===null?btn('titleScreen','시작 화면'):''

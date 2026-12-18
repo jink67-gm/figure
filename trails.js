@@ -83,11 +83,11 @@ const routesByZone=[null,
 #...#..S..#...#`],
   ['서릿빛 얼음굴','얼음 활주','파란 얼음에 올라서면 벽이나 마른 땅까지 미끄러져. 멈출 자리를 먼저 찾고 위쪽 보석에 닿아 봐.','#6ceaff',
 `#~~~~E#~~~~
-~~~~~#~~~~~
+~~~~~#~~~~2
 #~~~#~~~#~~
 ~~#~~~~~~~~
 ~~~~#~~~~#~
-#~~~##~~~~~
+#~1~##~~~~~
 #~~##~~##~~
 ~#~~~~~##~~
 ~#~~~~#~~~~
@@ -99,10 +99,10 @@ const routesByZone=[null,
 ~~~~~##~~##~~~~
 ~~~#~~~~~~#~~~~
 #~~~~~~~~~~~#~~
-~~~~##~~~~~~~~~
+~~~~##~~~~~3~~~
 ~~#~~#~~~~~~~~~
-~~~~~~~~~#~#~~~
-~#~#~~#~~#~~~~#
+~~~~~~1~~#~#~~~
+~#~#~~#~~#~2~~#
 ~~~~~~#~~~#~#~#
 ~~~#~~~~#~#~~~~
 ~~~##~~~~~~~~~~
@@ -113,7 +113,7 @@ function openTrail(z,floor=0){
   s.pass=null
   goBack()
   s.zone=z;s.room=null
-  s.trail={floor,cut:[],rocks:[],slide:null,undo:[]}
+  s.trail={floor,runes:0,cut:[],rocks:[],slide:null,undo:[]}
   const rows=routesByZone[z][4+floor].split('\n')
   rows.forEach((row,y)=>[...row].forEach((ch,x)=>{
     if(ch==='S'){s.x=x+16;s.y=y+16}
@@ -127,9 +127,13 @@ function trailList(){
     return '<div class="row mapNote"><span>'+(s.seals?.includes(z)?'★ ':'')+name+'<small>'+areas[z]+' 보석 문 · '+skill+'</small></span></div>'
   }).join('')
 }
+function iceGoal(){
+  const n=s.trail.runes||0
+  return n===s.trail.floor+2?'보석으로!':(n+1)+'번을 지나자'
+}
 function trailMenu(){
   const [,skill,hint]=routesByZone[s.zone]
-  box(map.label,'<canvas id="trailPlan" style="width:min(100%,32vh);image-rendering:pixelated"></canvas><p><em>'+skill+'</em> · 위쪽 보석까지 가자!</p>'+more('공략 힌트','<p>'+hint+'</p><p>화면 방향 버튼이나 방향키로 이동해. 출발 칸에서 밖으로 나갈 수 있어.</p>')+
+  box(map.label,'<canvas id="trailPlan" style="width:min(100%,32vh);image-rendering:pixelated"></canvas><p><em>'+skill+'</em> · '+(s.zone===4?'숫자를 순서대로 통과! '+iceGoal():'위쪽 보석까지 가자!')+'</p>'+more('공략 힌트','<p>'+hint+'</p><p>화면 방향 버튼이나 방향키로 이동해. 출발 칸에서 밖으로 나갈 수 있어.</p>')+
     primary('close','탐험 계속')+' '+(s.trail.undo.length?btn('undoPush','밀기 취소')+' ':'')+btn('retryTrail','이 구간 처음부터')+(map.at(s.x,s.y).ch==='S'?' '+btn('leaveTrail','입구로 나가기'):''))
   const c=$('trailPlan')
   c.width=(map.W-30)*16;c.height=(map.H-30)*16
@@ -147,7 +151,7 @@ function leaveTrail(){
 function trailHud(){
   const [,skill]=routesByZone[s.zone]
   const total=map.pads.length,on=map.pads.filter(p=>rockAt(...p)>=0).length
-  $('goal').textContent='◆ '+skill+(total?' '+on+'/'+total:'')+' · 도움말 ↻'
+  $('goal').textContent='◆ '+skill+(s.zone===4?' '+iceGoal():'')+(total?' '+on+'/'+total:'')+' · 도움말 ↻'
 }
 function makeTrail(z){
   const [name,,,tint]=routesByZone[z],rows=routesByZone[z][4+s.trail.floor].split('\n')
@@ -178,7 +182,7 @@ function makeTrail(z){
       }
       continue
     }
-    if(ch==='~'){
+    if('~123'.includes(ch)){
       r(X,Y,16,16,'#5bb9ef');r(X+1,Y+1,15,15,'#86e0ff')
       line(X+1,Y+11,X+11,Y+1,'#c9ffff',2);line(X+7,Y+13,X+13,Y+7,'#b7f8ff')
       r(X+1,Y+1,14,1,'#edffff')
@@ -187,7 +191,7 @@ function makeTrail(z){
       for(let k=0;k<3;k++)r(X+1+rng(12),Y+1+rng(12),2,1,edge)
     }
     if(ch==='*')pads.push([x,y])
-    if('V*ES'.includes(ch))marks.push([x,y,ch])
+    if('V*ES123'.includes(ch))marks.push([x,y,ch])
   }
   // Outer forest and cavern silhouettes keep the playable boundary distinct.
   const trees=[0,1,2].map(i=>PX.tree(1,i))
@@ -233,6 +237,12 @@ function drawTrail(p,cycle,f){
   const {r,box,dot,line}=p
   for(const [a,b,ch] of map.marks){
     const x=a*16,y=b*16
+    if('123'.includes(ch)){
+      const n=s.trail.runes||0
+      box(x+1,y+1,14,14,+ch<=n?'#237355':+ch===n+1?'#af5112':'#384279',+ch===n+1?'#fff697':'#ffffff')
+      const bits=['','010110010010111','111001111100111','111001111001111'][+ch]
+      for(let j=0;j<15;j++)if(bits[j]==='1')r(x+5+j%3*2,y+3+Math.floor(j/3)*2,2,2,'white')
+    }
     if(ch==='*'){
       box(x,y,16,16,'#784935');box(x+1,y+1,14,14,'#ffc334','#fffac2')
       box(x+4,y+4,8,8,'#ffe870','#cb6a27')
@@ -302,9 +312,13 @@ function trailMove(now){
 }
 function trailArrival(cell){
   const t=s.trail
-  t.slide=cell.ch==='~'?dir:null
+  t.slide='~123'.includes(cell.ch)?dir:null
+  if(s.zone===4&&+cell.ch===(t.runes||0)+1){
+    t.runes=+cell.ch;fx('loot');trailHud();toast(iceGoal())
+  }
   persist()
   if(cell.ch!=='E')return
+  if(s.zone===4&&(t.runes||0)<t.floor+2)return toast(iceGoal())
   if(map.pads.some(p=>rockAt(...p)<0))return toast('모든 금색 발판에 바위를 올려 줘!')
   if(!t.floor)return openTrail(s.zone,1)
   s.seals??=[]

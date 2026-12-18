@@ -1,14 +1,18 @@
+function gymTrial(i){
+  return i<4&&!s.cleared.includes(i+1)?trainers[i+1].name:null
+}
 function challenge(i){
   if(i<4&&!hasPass(i+1))return passInfo(i+1)
   if(i===4&&badges()===4&&!hasPass(5))return passInfo(5)
   const gym=gyms[i]
   if(s.won.includes(i))return box(gym.name,face(gym.face)+'<p>대결 완료 · '+gym.badge+(i===4?' 타이틀':' 배지')+'</p><p>'+(i===4?'도감을 완성하고 주민들의 의뢰에도 도전해 봐!':gym.quote+' 이제 다음 모험으로 떠나 봐!')+'</p>'+(i<4?passLesson(i):'')+primary('quest','모험 일지'))
+  if(gymTrial(i))return box('관장 도전 조건',face(gym.face)+'<p>'+areas[i+1]+'에서 '+gymTrial(i)+'에게 먼저 이겨 봐!</p>'+primary('stamps','트레이너 수첩'))
   if(i===4&&badges()<4)return box('별빛 리그',face(gym.face)+'<p>나는 챔피언 노바야. 네 체육관의 배지를 모두 모으면 나와 대결할 수 있어!</p>'+primary('record','배지 확인'))
-  box((i===4?'챔피언 ':'관장 ')+gym.name,face(gym.face)+'<p>'+gym.quote+'</p><div class="stats">'+gym.type+' · Lv.'+gym.lv+'<div class="lineage">'+gym.team.map(id=>art(id,gym.lv)).join('')+'</div></div><p>'+medal(i)+' '+(gym.badge+(i===4?' 타이틀':' 배지'))+'</p>'+btn('close','나중에')+' '+primary('gym:'+i,'대결 시작'))
+  box((i===4?'챔피언 ':'관장 ')+gym.name,face(gym.face)+'<p>'+gym.quote+'</p><div class="stats">'+'퀴즈 3문제 중 2개 이상 정답 필요<br>'+gym.type+' · Lv.'+gym.lv+'<div class="lineage">'+gym.team.map(id=>art(id,gym.lv)).join('')+'</div></div><p>'+medal(i)+' '+(gym.badge+(i===4?' 타이틀':' 배지'))+'</p>'+btn('close','나중에')+' '+primary('gym:'+i,'대결 시작'))
 }
 function startFight(kind,n){
   if(battle||s.lead===null)return
-  if(kind==='gym'&&(s.won.includes(n)||!hasPass(n+1)||n===4&&badges()<4))return challenge(n)
+  if(kind==='gym'&&(s.won.includes(n)||gymTrial(n)||!hasPass(n+1)||n===4&&badges()<4))return challenge(n)
   const z=s.pass?Math.min(s.pass,4):s.zone,gym=kind==='gym'?gyms[n]:null,wild=kind==='wild'
   const trainer=kind==='coach'?z:kind==='cave'?5:null
   if(trainer!==null&&s.cleared.includes(trainer))return notice('대결 완료','이미 이긴 상대야. 다른 곳에서 새 도전자를 만나 봐!')
@@ -24,7 +28,7 @@ function startFight(kind,n){
 }
 function enemy(){
   const b=battle
-  b.id=b.roster[b.index];b.max=(b.rare?106:b.wild?52:b.gym?84:66)+(b.wild&&!b.rare?9:11)*b.l+(b.gym?10*b.index:0)
+  b.id=b.roster[b.index];b.max=(b.rare?106:b.wild?52:b.gym?84:66)+(b.wild&&!b.rare?9:11)*b.l+(b.gym?8+16*b.index:0)
   b.hp=b.max;b.turn=0;clearStatus(b)
   b.exposed=false
   b.plan=shuffled(['strike','ward','ail','jab'])
@@ -104,6 +108,9 @@ function answer(i){
   if(right){b.energy++;b.perfect++;s.correct++}
   fx(right?'correct':'miss')
   b.round++
+  if(b.gym&&b.round===3&&b.perfect<2){
+    return report('정답 '+b.perfect+'/3 · 다시 도전!',b.q.why,'시험 마치기',()=>finish('quit'))
+  }
   report((right?'정답! 기력 +1':'정답은 '+(b.q.visual?(b.q.options.indexOf(b.q.correct)+1)+'번 · ':'')+b.q.correct)+'　◆ '+b.energy+'/4',b.q.why,b.round===3?'기력 '+b.energy+'로 배틀 시작':'다음 문제',()=>{
     if(b.round===3){b.live=true;fx('start');syncTrack();moves()}else nextQuestion()
   })
@@ -118,6 +125,11 @@ function report(title,desc,label,fn){
 }
 const strikes=['모서리 돌진','꼭짓점 찌르기','구르기','나선 회전']
 const elements=['#26c379','#fc643d','#209de3','#ad68db']
+// Peer duels use equal stats. Scale only adventure combat beyond a one-level gap.
+function levelForce(gap){
+  const d=Math.min(7,Math.max(0,Math.abs(gap)-1))
+  return gap<0?1/(1+.13*d*d):1+.12*d
+}
 function damage(i){
   const b=battle,id=s.lead,L=level(id)
   const base=11+2*L
@@ -129,7 +141,7 @@ function damage(i){
   const multiplier=(b.power?2:1)*(b.exposed?1.5:1)
   // The first technique pierces a ward. Other moves pay the defensive penalty.
   const shield=d.ward&&i!==0?.35:1
-  const total=Math.round(hit*(i===3&&(id===7||id===15)?1:mul)*multiplier*shield*(own(id).status==='burn'?.7:1)*(id>=14?1.15:1))
+  const total=Math.round(hit*levelForce(L-b.l)*(i===3&&(id===7||id===15)?1:mul)*multiplier*shield*(own(id).status==='burn'?.7:1)*(id>=14?1.15:1))
   if(i===1&&b.wild&&!own(b.id))return Math.min(b.hp-1,total)
   return total
 }
@@ -140,9 +152,12 @@ function intent(){
   const base=(b.rare?12:b.wild?8:b.gym?11:9)+Math.ceil(1.42*b.l)
   const status=stance==='ail'?ailments[b.id]:null
   const strength=(heavy?(b.status==='shock'?1:2.1):ward?.7:status?.8:1)*(b.status==='burn'?.7:1)*((b.gym||b.rare)&&b.hp<=b.max*.35?1.18:1)
-  const hit=Math.round(base*strength*(heavy&&[7,15].includes(b.id)?1:advantage(b.id,s.lead,b.l-level(s.lead))))
+  const gap=b.l-level(s.lead)
+  const type=heavy&&[7,15].includes(b.id)||neutral&&gap>=3?1:advantage(b.id,s.lead,gap)
+  const hit=Math.round(base*strength*levelForce(gap)*type)
   const name=status?conditions[status][0]+' 공격':heavy?skills[b.id]:ward?'방벽 · 첫 기술로 관통':neutral?'몸통박치기':strikes[typeOf(b.id)]
-  return {heavy,ward,neutral,hit,name,status}
+  const chip=gap>=4&&!heavy?Math.ceil(hit*.35):0
+  return {heavy,ward,neutral,hit,name,status,chip}
 }
 function canCatch(){
   return battle.wild&&!own(battle.id)&&battle.hp>0&&battle.hp<=battle.max/(battle.rare?4:2)
@@ -162,7 +177,7 @@ function moves(){
   const opts=[
     [tech.name,(b.cooldown&&equipped(id)!==-1?'대기 '+b.cooldown+'턴':k<0?'기본':k<5?'전용':'의뢰')+' · '+damage(0)+' 피해',tech.desc+(k>=0?' · '+conditions[ailments[id]][0]:'')],
     [strikes[typeOf(id)],types[typeOf(id)]+' ×'+mul+' · 기력 +'+(own(id).status==='shock'?0:1),damage(1)+' 피해'+(b.wild&&!own(b.id)?(b.rare?' · 25% 포획':' · 포획용'):'')],
-    ['결계 펼치기','방어 · 기력 +2',b.guarded?'한 턴 대기':d.heavy?'막고 다음 공격 ×1.5':'피해 차단'],
+    ['결계 펼치기','방어 · 기력 +2',b.guarded?'한 턴 대기':d.heavy?'막고 다음 공격 ×1.5':d.chip?'레벨 차 · '+d.chip+' 피해':'피해 차단'],
     [skills[id],b.energy<4?'필살기 · 기력 '+(4-b.energy)+' 필요':'필살기 · '+damage(3)+' 피해',bonuses[id]]
   ]
   $('choices').innerHTML=opts.map(([name,detail,power],i)=>'<button class="choice move" '+((i===3&&b.energy<4)||(i===2&&b.guarded)?'disabled':'')+'><small>'+detail+'</small><b>'+name+'</b><span>'+power+'</span></button>').join('')
@@ -388,9 +403,9 @@ async function playTurn(i,itemIndex){
   drawBattle()
   await wait(hit?Math.max(310,730-contact):730)
   if(b.hp){
-    const loss=block?0:Math.round(d.hit*(1-(useSkill?move.guard||0:0)))
+    const loss=block?d.chip:Math.round(d.hit*(1-(useSkill?move.guard||0:0)))
     own(id).hp=Math.max(0,own(id).hp-loss)
-    $('question').textContent=b.foe+'의 '+d.name+'!　'+(b.exposed?'완벽 방어! 다음 공격 ×1.5':block?'막아 냈어!':'HP −'+loss)
+    $('question').textContent=b.foe+'의 '+d.name+'!　'+(b.exposed?'완벽 방어! 다음 공격 ×1.5':block&&loss?'결계 관통 −'+loss:block?'막아 냈어!':'HP −'+loss)
     const counter=d.heavy&&!reduce?680:d.neutral?180:420
     fx(block?'block':d.heavy?'special':d.neutral?'basic':'strike',d.heavy?b.id:typeOf(b.id),block?counter/1000:0)
     impact(false,!d.neutral,loss,counter,d.heavy)
@@ -572,7 +587,7 @@ $('switch').before(captureButton)
 $('hint').onclick=()=>{
   if(battle.live)return box('도형 상성표',
     '<div class="stats">'+types.map((t,i)=>t+' ▶ '+types[(i+1)%4]).join('<br>')+'</div><p>같은 레벨 · 유리 ×2　불리 ×0.25</p>'+
-    more('레벨과 상성','<p>불리한 쪽이 한 레벨 높을 때마다 피해 배율이 0.06씩 오르고 상대 배율은 0.1씩 내려가. 최대 4레벨까지 적용돼. 상성 무시 필살기는 예외야.</p>')+
+    more('레벨과 상성','<p>불리한 쪽이 한 레벨 높을 때마다 피해 배율이 0.06씩 오르고 상대 배율은 0.1씩 내려가. 최대 4레벨까지 적용돼. 상성 무시 필살기도 레벨 차이는 적용돼. 두 레벨 이상 낮으면 주는 피해가 줄고 받는 피해가 늘어. 세 레벨 이상 높은 상대의 몸통박치기와 방벽은 상성을 무시해.</p>')+
     more('상태이상','<p>'+Object.values(conditions).map(([name,desc])=>name+' · '+desc).join('<br>')+'</p><p>첫 칸 전용 기술은 3턴 동안 상태이상을 걸어. 중복되지 않고 대결이 끝나도 남아. 약이나 회복소에서 치료해.</p>')+
     more('공격과 방어','<p>기력 4로 필살기를 써. 결계는 공격을 막고 기력 2를 채워. 두 턴 연속으로 쓸 수 없어.</p><p>상대 방벽은 첫 칸으로 뚫어. 강공을 결계로 막으면 다음 공격이 1.5배야. 상태 공격은 약으로도 막을 수 있어.</p>')+
     more('포획','<p>두 번째 기술은 새 야생 친구의 HP를 최소 1 남겨. 상태이상에 걸린 상대는 잡기 쉬워. 실패하면 반격을 받아.</p>')+primary('close','계속하기'))

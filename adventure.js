@@ -90,7 +90,7 @@ function growthCard(id,before,msg){
 }
 function trainerIndex(v){return v.key==='boss'?5:v.z}
 function done(v){
-  if(v.key==='resident'&&v.z===3&&s.jobs[0]===1)return false
+  if(v.key==='resident'&&v.z===3&&(s.jobs[0]===1||warpReady()))return false
   if(v.key==='leader')return s.won.includes(v.n)
   if(v.key==='coach'||v.key==='boss')return s.cleared.includes(trainerIndex(v))
   return v.key==='resident'&&s.jobs[v.z]===2
@@ -113,6 +113,17 @@ function findResident(i){
   const v=spots.find(v=>v.key==='resident'&&v.z===i)
   if(v)showLocation(v)
 }
+const warpReady=()=>!s.warp&&badges()>=2&&s.jobs[0]===2&&s.zone===3&&map===outdoors
+function warpTrial(){
+  if(!warpReady())return
+  fieldPuzzle('나루의 별문 시험',shapes[2],'오각기둥의 두 밑면을 이어 주는 모서리는 몇 개일까?',['5개','10개','15개'],'warpAnswer','starHint')
+}
+function warpAnswer(i){
+  if(!warpReady()||!$('starHint'))return
+  if(i!==0){fx('miss');$('starHint').textContent='한 밑면의 꼭짓점에서 반대편까지 하나씩 이어 봐.';return}
+  s.warp=true;persist();fx('level')
+  box('✦ 별문 이동 습득','<p>탐험 지도에서 방문한 지역으로 바로 이동할 수 있어!</p>'+primary('regionMap','전체 지도'))
+}
 function resident(i){
   const n=neighbors[i],state=s.jobs[i],sender=face(22+i)
   const delivering=i===3&&s.jobs[0]===1
@@ -125,6 +136,7 @@ function resident(i){
     if(i===2)buttons=primary('safe','금고 열기')
     if(i===3)buttons=primary('fish','낚시 시작')
   }else buttons=primary('book:'+s.lead,'기술 보기')
+  if(i===3&&warpReady())buttons=primary('warpTrial','✦ 별문 시험')+' '+buttons
   if(i===3&&!s.sluiceOpen)buttons+=' '+btn('waterGate','도형 수문 돕기')
   const detail=state===2?n.thanks:n.goal
   box(n.name,sender+(delivering?'<p>가온이 보낸 편지구나! 기다리고 있었어.</p>'+primary('complete:0','편지 전하기')+'<hr>':'')+
@@ -139,7 +151,7 @@ function completeJob(i){
   if(s.jobs[i]!==1||i===1&&!own(2)||i===4&&s.cleared.length<3)return
   s.jobs[i]=2;s.coins+=30;persist();hud();updateTalk();drawAgain=true;fx('level')
   const n=neighbors[i]
-  box('의뢰 완료!',face(i===0?25:i+22)+'<p>'+n.thanks+'</p><div class="stats">모두 '+n.gift+' 습득!<br>'+traits[n.trait].desc+' · 30코인</div>'+primary('book:'+s.lead,'기술 장착하기')+' '+btn('close','계속 탐험'))
+  box('의뢰 완료!',face(i===0?25:i+22)+'<p>'+n.thanks+'</p><div class="stats">모두 '+n.gift+' 습득!<br>'+traits[n.trait].desc+' · 30코인</div>'+(i===0&&warpReady()?primary('warpTrial','✦ 별문 시험')+' ':'')+primary('book:'+s.lead,'기술 장착하기')+' '+btn('close','계속 탐험'))
 }
 const safeTasks=[
  ['두 밑면을 합쳐 꼭짓점이 10개야. 나는 어느 각기둥일까?',[0,2,3],2,'밑면 하나에 꼭짓점이 5개야.'],

@@ -13,7 +13,7 @@ export async function connect(teacher=false){
   if(typeof apiKey!=='string'||apiKey.length<20)throw Error('setup')
   const [app,auth,db]=await Promise.all(['app','auth','database'].map(n=>import(sdk+n+'.js')))
   const instance=app.initializeApp({projectId,apiKey,databaseURL,authDomain:projectId+'.firebaseapp.com'},teacher?'referee':'player')
-  const login=auth.initializeAuth(instance,{persistence:teacher?auth.inMemoryPersistence:auth.browserSessionPersistence})
+  const login=auth.initializeAuth(instance,{persistence:auth.browserSessionPersistence})
   const store=db.getDatabase(instance),ref=path=>db.ref(store,path)
   db.onValue(ref('.info/serverTimeOffset'),s=>offset=s.val()||0)
   client={auth,login,db,ref}
