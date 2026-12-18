@@ -190,7 +190,7 @@ function endGuide(){
   toast('방향키나 화면의 화살표로 걸어 봐!')
 }
 function skillsMenu(){
-  box('기술 수첩','<p class="note">기술을 확인할 도형몬을 골라 봐.</p>'+partyOrder().map(id=>
+  box('기술 수첩',(s.warp&&!s.trail?primary('regionMap','✦ 별문 이동'):'')+'<p class="note">기술을 확인할 도형몬을 골라 봐.</p>'+partyOrder().map(id=>
     btn('book:'+id,art(id,level(id))+'<span>'+nick(id)+'<small>'+lesson(id,equipped(id)).name+'</small></span><em>보기 ›</em>','row')).join(''))
 }
 function fieldMenu(){
